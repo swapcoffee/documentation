@@ -78,10 +78,10 @@ This is how AI clients read full documentation pages: there is no separate *"get
 | `rg -il "rate limit" /` | Find all files mentioning *"rate limit"* |
 | `rg -C 3 "apiKey" /technical-guides/` | Show matches with 3 lines of context around each hit |
 | `head -80 /technical-guides/aggregator-api/introduction.mdx` | Read the top 80 lines of a specific page |
-| `cat /technical-guides/tokens-api.mdx` | Read a full page when you need everything |
+| `cat /technical-guides/tokens-api/introduction.mdx` | Read a full page when you need everything |
 | `cat /openapi/spec.json \| jq '.paths \| keys'` | List OpenAPI endpoints |
 
-⚠️ **Note:** Output is truncated to **30 KB per call**. Prefer targeted `rg -C` or `head -N` over broad `cat` on large files. When referencing pages back to the user, convert filesystem paths to URL paths by removing the `.mdx` extension — `/technical-guides/tokens-api.mdx` becomes `/technical-guides/tokens-api`.
+⚠️ **Note:** Output is truncated to **30 KB per call**. Prefer targeted `rg -C` or `head -N` over broad `cat` on large files. When referencing pages back to the user, convert filesystem paths to URL paths by removing the `.mdx` extension — `/technical-guides/tokens-api/introduction.mdx` becomes `/technical-guides/tokens-api/introduction`.
 
 ## Recommended Workflow
 
@@ -102,5 +102,5 @@ The two tools are complementary. A typical session looks like this:
 
 - The MCP server exposes **public documentation only** — it cannot read or write your account, API keys, or trading history.
 - Documentation is refreshed automatically. There is no need to reconnect after pages change.
-- To query **live data** — current routes, prices, token lists, staking positions — use the [Aggregator API](/technical-guides/aggregator-api/introduction) and [Tokens API](/technical-guides/tokens-api) directly, not the MCP server.
+- To query **live data** — current routes, prices, token lists, staking positions — use the [Aggregator API](/technical-guides/aggregator-api/introduction) and [Tokens API](/technical-guides/tokens-api/introduction) directly, not the MCP server.
 - If something is missing from the knowledge base or an answer looks wrong, reach out in [@swap.coffee DEV Chat](https://t.me/swapcoffee_dev_chat).
