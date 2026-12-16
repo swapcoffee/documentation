@@ -172,7 +172,7 @@ export async function run(provider: NetworkProvider) {
 
 1. Check that **Vault**s for both assets exist and are active (or create them instead).
 2. Send create_pool messages to both **Vault**s. Type of each message depends on the type of asset of associated **Vault**:
-    - For TON, use [create_pool_native](/technical-guides/dex/tlb-schemes#createpoolnative).
+    - For GRAM, use [create_pool_native](/technical-guides/dex/tlb-schemes#createpoolnative).
     - For Jetton, use [create_pool_jetton](/technical-guides/dex/tlb-schemes#createpooljetton) as a forward payload in jetton_transfer.
     - For Extra Currency, use [create_pool_extra](/technical-guides/dex/tlb-schemes#createpoolextra).
 
@@ -276,7 +276,7 @@ async function sendCreatePool(
 ### Providing liquidity to existing one
 
 All you need is to send deposit_liquidity messages to both **Vault**s. Type of each message depends on the type of asset of associated **Vault**:
- - For TON, use [deposit_liquidity_native](/technical-guides/dex/tlb-schemes#depositliquiditynative).
+ - For GRAM, use [deposit_liquidity_native](/technical-guides/dex/tlb-schemes#depositliquiditynative).
  - For Jetton, use [deposit_liquidity_jetton](/technical-guides/dex/tlb-schemes#depositliquidityjetton) as a forward payload in jetton_transfer.
  - For Extra Currency, use [deposit_liquidity_extra](/technical-guides/dex/tlb-schemes#depositliquidityextra).
 
@@ -415,7 +415,7 @@ export async function run(provider: NetworkProvider) {
 1. [Fetch](/technical-guides/dex/get-methods#get-vault-address) **Vault**'s address from factory for the input asset.
 2. [Fetch](/technical-guides/dex/get-methods#get-pool-address-no-settings) **Pool**s addresses from factory (or another source of truth) for every pool throughout your way.
 3. Send swap message to the **Vault** of input asset. Type of the message depends on the type of asset:
- - For TON, use [swap_native](/technical-guides/dex/tlb-schemes#swapnative).
+ - For GRAM, use [swap_native](/technical-guides/dex/tlb-schemes#swapnative).
  - For Jetton, use [swap_jetton](/technical-guides/dex/tlb-schemes#swapjetton) as a forward payload in jetton_transfer.
  - For Extra Currency, use [swap_extra](/technical-guides/dex/tlb-schemes#swapextra).
 
@@ -442,12 +442,12 @@ export async function run(provider: NetworkProvider) {
         .storeMaybeRef(null) // no notifications
         .endCell()
     let swapStepParams: Builder
-    if (noMultihop) { // example for TON -> USDT
+    if (noMultihop) { // example for GRAM -> USDT
         swapStepParams = beginCell()
             .storeUint(getHashFromAddress(poolTonUsdtAddress), 256)
             .storeCoins(0n) // min USDT to receive after swap
             .storeMaybeRef(null) // no next step
-    } else { // example for TON -> USDT -> TONNEL
+    } else { // example for GRAM -> USDT -> TONNEL
         swapStepParams = beginCell()
             .storeUint(getHashFromAddress(poolTonUsdtAddress), 256)
             .storeCoins(0n) // min USDT to receive after 1st swap
@@ -560,5 +560,5 @@ In all cases the notification will be sent **once** throughout the **Vault**. Th
 - If the recipient of the funds is different from the notification recipient, the notification will be sent as an
 internal message with its own opcode.
 - If both the funds and the notification are to be sent to the same address, the behavior depends on the asset type:
-  - If the payout is in **TON** or **Extra Currency**, it will be an internal message with the notification opcode, and the corresponding **TON** or **Extra Currency** tokens will be attached to it.
+  - If the payout is in **GRAM** or **Extra Currency**, it will be an internal message with the notification opcode, and the corresponding **GRAM** or **Extra Currency** tokens will be attached to it.
   - If the payout is in **Jetton**, the notification - still encapsulating the user's `custom_payload` - will be sent a `forward_payload` within the `jetton_transfer`.

@@ -110,7 +110,7 @@ const tx = await strategiesApi.getStrategyOrderCreationTransaction(
             blockchain: 'ton',
             address: toAsset
         },
-        input_amount: "VALUE", // Absolute amount of input asset. For example, 1000000000 will be used for 1 TON.
+        input_amount: "VALUE", // Absolute amount of input asset. For example, 1000000000 will be used for 1 GRAM.
         max_suborders: 1,
         max_invocations: 1,
         slippage: 1,
@@ -134,8 +134,8 @@ if no, the whole order will be cancelled at the current stage of execution (poss
 - `slippage` - this term means the same as in normal routing construction, but for **LIMIT** orders (when the system
 must guarantee that the order will be filled at no less than the user's requested price) it also affects how much the
 price must exceed the user's requested price before the order will be attempted to be filled.
-For example, `0.001` (0.1%) value set for **LIMIT** order, in which user wants to exchange 1 TON for at least 10 USDT,
-means that order will be executed when price reaches at least `10 * (1 + 0.001) = 10 * 1.001 = 10.01` USDT for 1 TON.
+For example, `0.001` (0.1%) value set for **LIMIT** order, in which user wants to exchange 1 GRAM for at least 10 USDT,
+means that order will be executed when price reaches at least `10 * (1 + 0.001) = 10 * 1.001 = 10.01` USDT for 1 GRAM.
 Must be within bounds `(0; 1]`.
 - `settings` is the only field that is truly unique for each order type. Below it is analyzed in detail.
 
@@ -174,8 +174,8 @@ Both of those methods return structure known as `StrategyOrder`, which looks as 
       "address": "native"
     },
     "metadata": {
-      "name": "TON",
-      "symbol": "TON",
+      "name": "Gram",
+      "symbol": "GRAM",
       "decimals": 9,
       "image_url": "string",
       "listed": true
@@ -187,8 +187,8 @@ Both of those methods return structure known as `StrategyOrder`, which looks as 
       "address": "native"
     },
     "metadata": {
-      "name": "TON",
-      "symbol": "TON",
+      "name": "Gram",
+      "symbol": "GRAM",
       "decimals": 9,
       "image_url": "string",
       "listed": true

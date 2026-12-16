@@ -50,7 +50,7 @@ Defines asset type (and metadata) to work with.
 
 #### native
 
-Used for TONcoin.
+Used for GRAM (the native coin).
 
 #### jetton
 
@@ -336,7 +336,7 @@ Must be sent by user to the **Native Vault** to initiate swap transaction.
 | Property Name | Meaning                                                                                                                                                                   |
 |---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | query_id      | Non-unique identifier which you may specify to track this transaction                                                                                                     |
-| amount        | Amount of TONs to swap. Must be lower than the message value of TONs (because extra TONs will be used to pay for gas, and will be returned at the end of the transaction) |
+| amount        | Amount of GRAM to swap. Must be lower than the message value in GRAM (because extra GRAM will be used to pay for gas, and will be returned at the end of the transaction) |
 | _             | Parameters for the first swap-step of the transaction. See: [SwapStepParams](#swapstepparams)                                                                             |
 | params        | Parameters that are essential for all steps of the swap transaction. See: [SwapParams](#swapparams)                                                                       |
 
@@ -426,7 +426,7 @@ Must be sent by user to the **Native Vault** as a part of pool creation (and it'
 | Property Name   | Meaning                                                                                                                                                                                     |
 |-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | query_id        | Non-unique identifier which you may specify to track this transaction                                                                                                                       |
-| amount          | Amount of TONs to deposit into liquidity. Must be lower than the message value of TONs (because extra TONs will be used to pay for gas, and will be returned at the end of the transaction) |
+| amount          | Amount of GRAM to deposit into liquidity. Must be lower than the message value in GRAM (because extra GRAM will be used to pay for gas, and will be returned at the end of the transaction) |
 | params          | Parameters used to uniquely identify the pool. See: [PoolParams](#poolparams)                                                                                                               |
 | creation_params | Parameters used for pool creation. See: [PoolCreationParams](#poolcreationparams)                                                                                                           |
 
@@ -477,7 +477,7 @@ Must be sent by user to the **Native Vault** as a part of liquidity provisioning
 | Property Name | Meaning                                                                                                                                                                                     |
 |---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | query_id      | Non-unique identifier which you may specify to track this transaction                                                                                                                       |
-| amount        | Amount of TONs to deposit into liquidity. Must be lower than the message value of TONs (because extra TONs will be used to pay for gas, and will be returned at the end of the transaction) |
+| amount        | Amount of GRAM to deposit into liquidity. Must be lower than the message value in GRAM (because extra GRAM will be used to pay for gas, and will be returned at the end of the transaction) |
 | params        | Parameters used for liquidity provisioning. See: [DepositLiquidityParams](#depositliquidityparams)                                                                                          |
 
 #### DepositLiquidityJetton

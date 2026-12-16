@@ -70,18 +70,18 @@ So, the following actions incur fees:
 
 ### Buying a gift
 
-When you buy a gift, the Thermos Market charges a marketplace fee `0.1 TON` for each gift you buy. This fee is deducted from your account balance.
-When you withdraw a gift or buy it for another user, the fee is increased to `0.2 TON` for each gift.
+When you buy a gift, the Thermos Market charges a marketplace fee `0.1 GRAM` for each gift you buy. This fee is deducted from your account balance.
+When you withdraw a gift or buy it for another user, the fee is increased to `0.2 GRAM` for each gift.
 
 ### Withdrawing a gift
 
-When you withdraw a gift from your account, the Thermos Market charges a fee of `0.1 TON` for each gift you withdraw. This fee is deducted from your account balance.
+When you withdraw a gift from your account, the Thermos Market charges a fee of `0.1 GRAM` for each gift you withdraw. This fee is deducted from your account balance.
 
 ### Selling a gift
 
-When you sell a gift, the Thermos Market charges a marketplace fee of `0.1 TON` for each gift you sell. This fee is deducted from your account.
+When you sell a gift, the Thermos Market charges a marketplace fee of `0.1 GRAM` for each gift you sell. This fee is deducted from your account.
 
-Also, when you `cancel a sale`, the Thermos Market charges a fee of `0.1 TON` for each gift you cancel.
+Also, when you `cancel a sale`, the Thermos Market charges a fee of `0.1 GRAM` for each gift you cancel.
 
 ### Internal gift transfer
 
@@ -170,7 +170,7 @@ The response will contain the deposit address and the minimum deposit amount:
 The deposit address is stay the same for each user, only *memo* is unique for each account.
 The `memo` field is used to identify your deposit and should be included in the transaction when sending funds to the deposit address.
 
-To do actual deposit, you need to send a transaction to the deposit address with the specified `memo` and the amount of TON you want to deposit.
+To do actual deposit, you need to send a transaction to the deposit address with the specified `memo` and the amount of GRAM you want to deposit.
 
 ## Balance Withdrawals
 
@@ -186,9 +186,9 @@ POST https://backend.thermos.gifts/api/v1/balance/withdraw
 }
 ```
 
-The `amount` parameter is the amount of TON you want to withdraw, specified in `nanotons` (1 TON = 1,000,000,000 nanotons).
+The `amount` parameter is the amount of GRAM you want to withdraw, specified in `nanotons` (1 GRAM = 1,000,000,000 nanotons).
 
-Currently, there is a fee of *0.1* TON for each withdrawal, so make sure you have enough balance to cover the fee.
+Currently, there is a fee of *0.1* GRAM for each withdrawal, so make sure you have enough balance to cover the fee.
 
 The `destination` parameter is the address where you want to withdraw your funds. It can be any valid TON address.
 
@@ -261,7 +261,7 @@ Let's break down the request body:
 - `gifts`: An array of gifts you want to buy. Each gift should have the following properties:
 - `external_id`: The unique identifier of the gift in the catalog.
 - `market_source`: The source of the market where the gift is listed (e.g., `TONNEL`, `PORTALS`, `MRKT`).
-- `price`: The price of the gift in nanotons (1 TON = 1,000,000,000 nanotons). It should be taken from the catalog API and should be greater than 0.
+- `price`: The price of the gift in nanotons (1 GRAM = 1,000,000,000 nanotons). It should be taken from the catalog API and should be greater than 0.
 
 The `action` field specifies what to do with the gift after buying it. The `type` can be one of the following:
 
@@ -270,7 +270,7 @@ The `action` field specifies what to do with the gift after buying it. The `type
 
 Note, that the `WITHDRAW_OTHER` also have `keep_on_balance` field that indicates whether to keep the gift on recipient's Thermos balance or withdraw it to their Telegram account.
 
-If set to `false` there is an additional fee of `0.1 TON` for each gift, otherwise there is no fee for the gift withdrawal due to gift will remain on Thermos balance and transferred internally.
+If set to `false` there is an additional fee of `0.1 GRAM` for each gift, otherwise there is no fee for the gift withdrawal due to gift will remain on Thermos balance and transferred internally.
 If there is an error during the gift transfer, your gift will remain in your account.
 
 If Thermos Market is not able to transfer the gift to the recipient, it will register this account as a gift owner and the recipient will be able to claim it later.
@@ -349,11 +349,11 @@ POST https://backend.thermos.gifts/api/v1/gifts/sell
   ]
 }
 ```
-Price is specified in nanotons (1 TON = 1,000,000,000 nanotons). It should be greater than the minimal market price for the gift.
+Price is specified in nanotons (1 GRAM = 1,000,000,000 nanotons). It should be greater than the minimal market price for the gift.
 
 Currently, there is the following minimal market price for the gift:
-- `TONNEL` - 2 TON
-- `PORTALS` - 0.5 TON
+- `TONNEL` - 2 GRAM
+- `PORTALS` - 0.5 GRAM
 
 The `gifts` parameter is an array of gifts you want to sell. Each gift should have the following properties:
 
