@@ -1,0 +1,183 @@
+---
+title: 'Tokens'
+description: 'Prices, charts, trades, pools and security checks for every token on TON.'
+icon: 'coins'
+---
+
+**Tokens** is the swap.coffee market screener: live prices, volume and liquidity for tokens on **TON**, plus a detailed page for every token with a chart, DEX trades, top traders, pools and a security check. You can buy or sell right on the token page without leaving it.
+
+Open it from the **Tokens** item in the sidebar or go to [swap.coffee/tokens](https://swap.coffee/tokens).
+
+---
+
+## ❓ What You Can Do in Tokens
+
+- Find a token by name, ticker or contract address;
+- Compare tokens by price, 24h change, liquidity, volume, market cap and trust score;
+- Follow the market in real time: prices and trades update without reloading the page;
+- Study a token before buying: chart, trades, holders, liquidity locks and a security check;
+- Swap a token right from its page;
+- See where you can earn on a token: staking, liquidity pools and deposits.
+
+---
+
+## 📋 Token List
+
+The [token list](https://swap.coffee/tokens) consists of three parts: market highlights, view tabs with search, and the table itself.
+
+### Market Highlights
+
+At the top of the page there are three cards:
+
+- **Trending** — tokens with the largest 24h volume;
+- **Top Gainers** — tokens that grew the most in 24 hours;
+- **Top Losers** — tokens that fell the most in 24 hours.
+
+Only verified tokens with enough liquidity and trading get into the highlights, so the cards are not cluttered with dust tokens. You can hide the strip in the token settings (see below).
+
+### Views and Search
+
+1. 📑 Switch between three views:
+   - **All tokens** — the full catalog;
+   - **Watchlist** — tokens you marked with a star ⭐;
+   - **My tokens** — tokens on your connected wallet.
+2. 🔍 Type a name, ticker or contract address into the **search** field (the **Paste** button inserts an address from the clipboard). Search looks through all tokens: the liquidity threshold is lifted, and verified tokens always come first, so a copycat never outranks the original.
+
+### Quick Filters
+
+The chips above the table narrow the list in one click:
+
+- **Liq ≥ $1k** — hide tokens with liquidity below $1,000 (on by default);
+- **swap.coffee** — verified tokens only;
+- **Boost** — tokens with [cashback](/eng/user-guides/cashback) on swaps;
+- **New** — tokens that appeared in the last 7 days;
+- **LST** — liquid staking tokens;
+- **Hot**, **Gainers**, **Losers**, **Memes** — ready-made selections.
+
+Click an active chip again to turn it off. The reset button returns the default filters.
+
+### Token Settings
+
+The gear button opens **Token settings**:
+
+- **Verified tokens**, **Community tokens**, **Unverified / High-risk** — which verification levels to show;
+- **Hide low liquidity (&lt; $1k)**;
+- **Market highlights** — show or hide the Trending / Top Gainers / Top Losers strip;
+- **Volume 24h** — minimum volume: any, $1k, $10k or $100k;
+- **Trust score** — minimum trust score: any, 40+ or 70+.
+
+Click **Save settings** to apply. If your wallet is connected, the settings and your watchlist are saved to your profile and follow you across devices.
+
+### The Table
+
+| Column | What it shows |
+|:--|:--|
+| **Price** | Current price in USD |
+| **24h** | Price change over 24 hours |
+| **7d** | 7-day price chart (sparkline) |
+| **Liquidity** | Value locked in the token's DEX pools |
+| **Vol (24h)** | Value of all DEX trades over 24 hours |
+| **Mkt cap** | Market capitalization |
+| **Trust** | swap.coffee trust score from 0 to 100 |
+
+- Click a column header to sort by it; click again to change the direction.
+- Small badges under the token name show its status: **Native**, **Community**, **Risk**, **Scam**, token labels (for example, **hot** or **meme**), **New**, and the value of your balance if you hold the token.
+- The ⭐ star adds the token to your **Watchlist**. Watchlist tokens are also pinned in the token picker of the swap form.
+- The **Swap** button opens the token page with the swap form already expanded.
+- The list loads more tokens as you scroll.
+
+> 💡 **Tip**: Filters, sorting and search are stored in the page address. Copy the link to share exactly the same selection.
+
+---
+
+## 📊 Token Page
+
+Click any token to open its page: `swap.coffee/tokens/<contract address>`. The page of the native coin is available at [swap.coffee/tokens/native](https://swap.coffee/tokens/native).
+
+### Header
+
+- Name, ticker, verification status and labels;
+- **Copy contract address** and **Copy link** buttons, links to the project website and socials;
+- The ⭐ star to add the token to your watchlist;
+- **Earn on swap.coffee** — tiles with the best APR for this token by kind of income: **Stake**, **Add LP** and **Deposit**. A tile opens the pool in the [Yield Aggregator](/eng/user-guides/yield). Pools with less than $10,000 TVL are not shown, because their APR is too volatile;
+- **Your position** — your balance of the token and its value in USD, if your wallet is connected.
+
+If the token is not verified or is marked as a scam, the header shows a warning.
+
+### Price and Chart
+
+Above the chart you see the current price and its change over **5m**, **1h**, **6h**, **24h** and **7d**.
+
+The chart is built from on-chain DEX trades:
+
+- **Timeframes**: 1m, 5m, 15m, 1H (default), 4H and 1D — the length of one candle;
+- **Candles** or **Line** view;
+- **USD** or **GRAM** (the native coin) as the price currency;
+- Scroll left to load earlier history;
+- Hover over a candle to see its open, high, low, close and volume (**O H L C Vol**).
+
+The chart is built for one pool — the token's most traded pool over the last 24 hours. The pool is shown under the chart: **Chart source: …**.
+
+### Trades, Pools, Holders and Top Traders
+
+The tabs under the chart:
+
+**Trades** — a live feed of DEX swaps with the token: time, type (**Buy** / **Sell**), price, amount, value, DEX and maker wallet. New trades appear instantly. Filters:
+
+- **All**, **Buy**, **Sell**;
+- trade size: 🐟 **Fish** (from $100), 🐬 **Dolphin** (from $1k), 🐋 **Whale** (from $10k);
+- **My trades** — only swaps from your wallet (when the wallet is connected);
+- **Show only this wallet** — the filter button next to a maker shows only that wallet's trades.
+
+The **Tx** icon opens the transaction in Tonviewer. If the filter finds nothing among the loaded trades, click **Search older trades**.
+
+**Pools** — DEX pools of the token: pair, DEX, TVL, 24h volume, 24h trades and APR. A pool opens its page in the Yield Aggregator; there is also a link to Tonviewer.
+
+**Holders** — the largest holders (up to 100) with balance and share of the supply. Holders that are not ordinary wallets are tagged: **Burned**, **Locker**, **Farm**, **DEX**, **Contract**. Not available for the native coin.
+
+**Top traders** — wallets with the largest trading volume in the token over **24h**, **7d** or **30d**: volume, bought, sold and number of trades. **Show this wallet's trades** switches to the Trades tab filtered by that wallet.
+
+### Swap Right on the Page
+
+The swap block in the right column (on mobile — the **Buy** / **Sell** buttons at the bottom of the screen) lets you trade without leaving the page:
+
+1. 🛒 Choose **Buy** or **Sell**. By default the token is bought for or sold into GRAM; on the native coin page — for USDT.
+2. ✍️ Enter the amount and connect your wallet.
+3. ✅ Confirm the transaction. The swap goes through the swap.coffee aggregator, as in the main [swap form](/eng/user-guides/swap).
+
+> ⚠️ For unverified tokens, scam tokens and tokens with a trust score below 40, swap.coffee first shows a **High-risk contract warning**. To continue, tick **I understand the risks and want to continue**.
+
+### Statistics
+
+- **MCap** (market cap), **FDV** (price × total supply), **Liquidity**, **Holders**, **Supply** and **Listed** (token age);
+- activity for **5m**, **1h**, **6h** and **24h**: number of trades, volume, unique traders, **Net buy** (bought minus sold) and the split between buys and sells;
+- **Router impact** — how much the price moves if you sell $100, $1,000 or $5,000 worth of the token through the swap.coffee router. A quick way to check whether the token can be sold without large losses.
+
+### Security
+
+The **Security** block summarizes the swap.coffee **trust score** (0–100) with a verdict: **High trust** (70+), **Medium trust** (40–69), **Low trust** (below 40) or **Honeypot risk** (sell tax of 50% or more).
+
+- **Checks** — verification status, whether new tokens can be minted, admin rights (**Renounced** means nobody can change the contract), buy/sell tax, share of the 10 largest holders and share of locked liquidity;
+- **Factors** — how the score is made up: liquidity, LP locked, holder concentration, number of holders, token age, trading activity, admin rights and verification.
+
+### Tokenomics
+
+Shows where the token supply and liquidity are:
+
+- **Token supply** — circulating, in DEX pools, in staking and farms, locked (with unlock dates), unlockable (the lock term has ended), burned and on other contracts;
+- **Liquidity** — what share of LP tokens is burned, locked, staked in farms or held by other contracts, for each large pool.
+
+For the native coin this block shows how its liquidity is split across DEXes instead.
+
+### About the Token
+
+Description, links, contract address, decimals, contract interface and listing date.
+
+---
+
+## 💡 Benefits of Tokens
+
+- **Real time**: prices, trades and statistics update live;
+- **On-chain data**: charts, trades and holders are built from TON blockchain data;
+- **Safety first**: trust score, security checks, risk warnings and liquidity locks before you buy;
+- **Everything in one place**: research, swap and earn without switching between services.

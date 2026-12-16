@@ -1,0 +1,249 @@
+---
+title: 'Portfolio & Rewind'
+icon: 'chart-pie'
+---
+
+**Portfolio** collects everything a TON wallet owns in one place: tokens, DeFi positions, open orders and NFTs, plus the history of its value, DEX trading PnL and activity. **Rewind** turns a wallet's year on TON into short stories, and lets you challenge a friend to a duel.
+
+## ❓ What is Portfolio?
+
+Portfolio is a read-only dashboard for any TON address. It shows:
+
+- **Net worth** — wallet tokens, DeFi positions and the estimated value of NFTs;
+- **Tokens** with prices, balances, average entry price and PnL from DEX trades;
+- **DeFi positions** — liquidity pools, staking, lending and vaults, plus open limit and DCA orders;
+- **NFTs** with a floor-price estimate;
+- **History** of value and PnL over time, the activity feed and trading analytics;
+- **Earning options** for tokens that sit idle in the wallet.
+
+You can open your own wallet or look at any other address. Viewing someone else's wallet never requires their permission or signature: Portfolio only shows data that is already public on the blockchain.
+
+## 🔗 How to Open Portfolio
+
+1. 🔗 Go to [swap.coffee/portfolio](https://swap.coffee/portfolio) or choose **Portfolio** in the sidebar.
+2. 👛 **Connect your wallet** to see your own portfolio.
+3. 🔍 Or press **Search wallet** and type any TON address or `.ton` domain. In the search results, choose **Open wallet portfolio**.
+
+Each portfolio has its own link: `https://swap.coffee/portfolio/<address>`. Use the **Share this portfolio** button in the top bar to send it.
+
+<Note>
+  If you open someone else's address, the top bar shows a **Watching** label. You can browse everything, but actions such as **Sweep dust** are only available for your own connected wallet.
+</Note>
+
+### Top Bar
+
+The bar above the tabs has quick actions:
+
+- **Wallet switcher** — switch between your wallet, your other wallets and the addresses you watch;
+- 👁 **Hide balances / Show balances** — hides the amounts on screen, handy for screenshots and screen sharing;
+- **Copy address**, **Wallet QR code** (with **Download PNG**), **Share this portfolio** and **Open in explorer**;
+- **Rewind** — opens the wallet's year in review (see the Rewind section below);
+- **Sweep dust** — swaps small balances into GRAM in one go (only for your own wallet);
+- **Save to Watchlist** — adds the address you're viewing to your address book.
+
+The portfolio refreshes by itself every minute.
+
+### Address Book and Watchlist
+
+The **Address book** is your private list of wallets with your own labels (for example, "Cold wallet" or "Whale #1").
+
+- To add an address, open **Address book**, enter a wallet address, give it a **Label** and press **Add address**.
+- Tick **This is my wallet** for your other wallets — they will appear in the wallet switcher next to your connected one.
+- While viewing someone else's portfolio, press **Save to Watchlist** to save it in one click.
+
+Labels also appear in the activity feed instead of raw addresses. The address book is tied to your connected wallet and confirmed by a wallet signature (TON Proof), so only you can see and edit it.
+
+## 📊 What Portfolio Shows
+
+Portfolio is split into tabs: **Overview**, **Tokens**, **DeFi**, **NFT**, **History**, **Analytics** and **Earn**. You can link directly to a tab, for example `https://swap.coffee/portfolio/<address>?tab=analytics`.
+
+### Overview
+
+- **Total Net Worth** — the combined value of DeFi positions, wallet tokens and the NFT estimate, with the 24h change.
+- **Wallet & DeFi History** — a chart with three modes:
+  - **Value** — how the wallet and DeFi balance changed over the period;
+  - **PnL** — realized plus unrealized PnL of DEX trades over the period;
+  - **Composition** — what the value was made of, by **Tokens** or by **Categories**.
+
+  Choose the period: **1D**, **7D**, **30D**, **90D**, **1Y** or **All**.
+- **Allocation** — where the funds are, in three views: **Placement** (wallet, staking, liquidity pools, lending, vaults, open orders, NFT), **Categories** (base asset, stablecoins, liquid staking, LP tokens, memes, protocols, infrastructure) and **Tokens**. Hover or tap a block to see positions and yield. **Rescan** reloads the data.
+- **Top Holdings** — the largest assets and positions with their yield.
+- **Highlights** — top gainer and top loser over 24h, best and worst open position.
+- **Performance & Yield** — PnL of DEX trades and the estimated passive income per year.
+- **Wallet Signals** — trading facts: DEX trades since, activity this year, favorite DEX and the share of swaps made via swap.coffee.
+- **Put idle tokens to work** — pools where your idle tokens could earn (see the Earn section below).
+
+<Note>
+  The history chart covers wallet tokens, LP tokens and DeFi positions. NFTs are not included in the chart — they are shown separately in **Total Net Worth**. For wallets with a long history the chart may start later and grow further back while the history is still loading.
+</Note>
+
+### Tokens
+
+A table of all tokens on the wallet: **Price**, **Balance**, **Value**, **Avg entry** and **PnL**.
+
+- 🔍 **Search token**, filter by **Categories**, turn on **Hide &lt;$1** to hide dust.
+- **Closed positions** — tokens that have already been sold, with **Realized PnL**.
+- Click a token to open its card: a chart of **Price**, **Balance** or **Value** over the period, the wallet's **DEX Trades** with this token (buys and sells on the chart), average entry, unrealized PnL, the amount held **In DeFi positions** and the best APR to earn on it. From the card you can go to **Swap** or **Earn**.
+
+**How PnL is calculated.** PnL is based on this wallet's DEX trades using the average entry price.
+
+- **Unrealized PnL** — the result of tokens you still hold;
+- **Realized PnL** — the result of what has already been sold.
+
+A token received without a purchase (by transfer, as a reward or from a pool) has a zero entry price, so its whole value counts as profit. Stablecoins are not counted as positions. If the wallet history is incomplete, only part of the balance may have an entry price — the table shows this as `N% of balance`.
+
+### DeFi
+
+All positions outside the wallet:
+
+- **Total Deployed**, number of active positions, **Est. Annual Yield** and **Next Unlock**;
+- a list of liquidity, liquid staking, lending, vault and staking positions with **Value**, **APR** and unlock date. Search by **Search position or protocol**;
+- **Open orders** — your limit and DCA orders: **Left to swap** and **Already bought**.
+
+Click a position to see its value, share of the pool, APR, pool TVL and lock status, and open the pool or staking page.
+
+If the wallet has no positions, the tab suggests where to start — for example, staking GRAM, lending on EVAA or providing liquidity on Coffee DEX.
+
+### NFT
+
+The NFTs on the wallet — Telegram Usernames, Anonymous Numbers, Telegram Gifts and other TON collectibles.
+
+- Two views: **Collections** and **All NFTs**; sort by **Value** or **Count**; **Search NFT or collection**.
+- **Estimated value** uses market floor prices of verified liquid collections (Thermos for Telegram Gifts, Getgems for other TON collections). If a collection has no floor, the NFT may be valued at the price this wallet paid for it.
+- Unverified and service NFTs are hidden by default — press **Show all** to see them.
+- Click any NFT to see its collection, valuation, status (**In wallet** or **On sale**) and **View on Getgems**.
+
+### History
+
+The activity feed of the wallet: swaps, transfers, NFT and DeFi operations, newest first.
+
+- Filters: **All**, **Swaps**, **Transfers**, **DeFi**, **NFT**.
+- A swap made through swap.coffee — including MEV protection, limit or DCA orders — appears as one entry with what was sold and what was bought, and is marked with **MEV protection** or **Smart mode** where applicable.
+- Spam is hidden by default; turn on **Show spam** to see it. Don't open links from spam memos.
+- 🔍 **Search token, address or memo** searches the loaded part of the history.
+- **Export CSV** downloads the loaded part of the history.
+- Click an entry to see the details and **View on Tonviewer**.
+
+### Analytics
+
+**DEX execution summary** — how the wallet traded on TON DEXes over the selected period (**1D** … **All**):
+
+- **Volume** and active days;
+- **Swaps** — executed and not executed;
+- **Via swap.coffee** — how many swaps went through swap.coffee and how many of them used Smart mode;
+- **Average swap** and the largest one;
+- **MEV protection** — swaps made with MEV protection;
+- **Order fills** — swaps executed by limit and DCA orders;
+- **By DEX** and **Most traded tokens**;
+- **All-time DEX PnL** by token.
+
+**Trading activity** is a calendar of the year: each day is colored by the number of swaps. It also shows the **Peak month** and the **Longest streak**. Switch between years to see past activity.
+
+<Note>
+  Analytics counts the wallet's swaps on all TON DEXes, not only through swap.coffee. For swaps found only on the blockchain the volume is an estimate.
+</Note>
+
+### Earn
+
+Pools where tokens sitting idle in the wallet could work, with income estimated at the current APR:
+
+- **You can deposit** — the value you could put to work, with estimated income **Per year** or **Per month**;
+- pick **All tokens** or a single token, sort by **Best fit**;
+- turn on **No IL** to show only pools without impermanent loss risk (staking, lending, vaults);
+- press **Provide liquidity** to open the pool, or **Explore all pools on Yield**.
+
+Pools are suggested for tokens with a large enough balance. Learn more about pools in [Yield Aggregator](/eng/user-guides/yield).
+
+<Warning>
+  APR changes over time and is not guaranteed. Liquidity pools carry impermanent loss risk.
+</Warning>
+
+### Sweep Dust
+
+**Sweep dust** swaps many small balances into GRAM at once. It is available only for your own connected wallet.
+
+1. Press **Sweep dust** in the top bar.
+2. Choose a threshold in **Balances under**: $1, $5, $10 or $50.
+3. Check the token list. Tokens whose network fee is higher than the result are marked and not selected by default.
+4. Press **Convert … → GRAM** and confirm the transactions in your wallet one by one. A single transaction can contain several swaps.
+
+After the swaps go through, the portfolio refreshes by itself.
+
+## ⏪ Rewind: Your Year on TON
+
+**Rewind** is your year in review in the form of stories: how much and what you traded, when you were most active and how you swapped. At the end you get a personal **title of the year**.
+
+### How to Open Rewind
+
+- Press **Rewind** in the Portfolio top bar;
+- or open [swap.coffee/rewind](https://swap.coffee/rewind) and connect your wallet;
+- or open the Rewind of any wallet by address or `.ton` domain: `https://swap.coffee/rewind/<address or name.ton>`.
+
+During the season, Rewind is also promoted with a banner on the swap page and a one-time invitation for connected wallets.
+
+### What's Inside
+
+Rewind shows only the slides for which the wallet has data. Depending on the wallet, they include:
+
+- the number of transactions in the year;
+- swaps and favorite tokens;
+- the peak hour (in your local time) and the busiest month;
+- the yearly volume and the biggest swap;
+- swaps with MEV protection and swaps via swap.coffee — some slides are quizzes, guess the answer;
+- your longest break and your comeback;
+- a summary card and the final card with your title of the year.
+
+Tap the right or left edge of the screen to move between stories; tap the center to pause.
+
+<Note>
+  Rewind counts swaps on all TON DEXes. When a wallet is opened for the first time, its year is read from the blockchain in parts — while this is happening, the player shows "Still syncing on-chain history — numbers may grow".
+</Note>
+
+### Sharing
+
+- **Save PNG** — download the current card.
+- **Send to a friend** — opens the system share sheet with the card where the device supports it (usually on phones), otherwise sharing in Telegram.
+
+Your friend gets the card and a link to see **their own** Rewind. The shareable card does not show your address or amounts.
+
+## ⚔️ Rewind Duel
+
+Compare your year with a friend's in a duel.
+
+### How to Start a Duel
+
+1. Open your Rewind and go to the end.
+2. Press **Duel a friend** and enter your friend's address or `.ton` domain.
+3. Or press **Send a challenge** — you'll get a link to share. Whoever opens it connects a wallet (or enters an address or `.ton` domain) and becomes your rival.
+
+You can also open a duel directly by link:
+
+```
+https://swap.coffee/rewind/<your address>/vs/<friend's address>
+```
+
+Both addresses can be replaced with `.ton` domains. A link without the second address (`https://swap.coffee/rewind/<your address>/vs`) is a challenge.
+
+### Scoring
+
+The duel has three rounds. Each metric gives one point to the wallet with the higher value:
+
+| Round | Metrics | Points |
+|---|---|---|
+| 1. Activity | Swaps, active days, longest streak of days in a row | up to 3 |
+| 2. Volume | Total volume, biggest swap | up to 2 |
+| 3. Tokens | Number of different tokens traded | up to 1 |
+
+A tie or missing data on either side gives no point. Favorite token, DEX and time of day are shown for fun but don't score. The duel does not change your personal title.
+
+At the end you can share the duel card — your friend gets a link to this duel.
+
+## 💡 Benefits
+
+- **Everything in one place**: tokens, DeFi, orders and NFTs of any TON wallet;
+- **Honest PnL**: based on the wallet's real DEX trades;
+- **Privacy on your terms**: hide balances with one click, the address book is visible only to you;
+- **Put idle funds to work**: earning options for tokens that just sit in the wallet;
+- **Fun**: your year on TON in stories and a duel with friends.
+
+Developers can get the same data through the [Portfolio API](/technical-guides/aggregator-api/portfolio-api).

@@ -70,7 +70,7 @@
     {
       "name": "Get API Key",
       "icon": "key",
-      "url": " https://swapcoffee.typeform.com/to/Zx49Ho3y"
+      "url": "https://swap.coffee/developers"
     },
     {
       "name": "Aggregator API",
@@ -93,6 +93,9 @@
         "eng/user-guides/welcome",
         "eng/user-guides/profit",
         "eng/user-guides/swap",
+        "eng/user-guides/portfolio",
+        "eng/user-guides/tokens",
+        "eng/user-guides/pipes",
         "eng/user-guides/limit",
         "eng/user-guides/dca",
         "eng/user-guides/yield",
@@ -119,6 +122,9 @@
         "ru/user-guides/welcome",
         "ru/user-guides/profit",
         "ru/user-guides/swap",
+        "ru/user-guides/portfolio",
+        "ru/user-guides/tokens",
+        "ru/user-guides/pipes",
         "ru/user-guides/limit",
         "ru/user-guides/dca",
         "ru/user-guides/yield",
@@ -142,12 +148,15 @@
       "group": "Technical Guides",
       "icon": "microchip",
       "pages": [
+        "technical-guides/developer-portal",
         {
           "group": "Aggregator API & SDK",
           "icon": "spider",
           "pages": [
             "technical-guides/aggregator-api/introduction",
             "technical-guides/aggregator-api/routing",
+            "technical-guides/aggregator-api/portfolio-api",
+            "technical-guides/aggregator-api/dex-trades-api",
             "technical-guides/aggregator-api/staking-api",
             "technical-guides/aggregator-api/strategy-orders",
             "technical-guides/aggregator-api/staking-internals",

@@ -1,10 +1,21 @@
 ---
-title: 'MCP Server'
-description: 'Connect AI assistants to the swap.coffee knowledge base via the Model Context Protocol.'
+title: 'MCP Servers'
+description: 'Connect AI assistants to swap.coffee: the documentation knowledge base and the trading agent server.'
 icon: 'plug'
 ---
 
-**swap.coffee** runs a hosted [**Model Context Protocol**](https://modelcontextprotocol.io/) server that exposes the full technical documentation — API references, widget guides, DEX smart-contract docs, code snippets, and OpenAPI specs — to any MCP-compatible AI client.
+**swap.coffee** runs two hosted [**Model Context Protocol**](https://modelcontextprotocol.io/) servers:
+
+| Server | URL | What it is for | Auth |
+|:--|:--|:--|:--|
+| **Docs MCP** | `https://docs.swap.coffee/mcp` | Search and read this documentation | none |
+| **Trading agent MCP** | `https://backend.swap.coffee/mcp` | Market data, swaps, limit & DCA orders, claims, Pipes, profile — on behalf of a user | API key |
+
+The trading agent server is described [below](#trading-agent-mcp).
+
+## Docs MCP
+
+The docs server exposes the full technical documentation — API references, widget guides, DEX smart-contract docs, code snippets, and OpenAPI specs — to any MCP-compatible AI client.
 
 Connect your AI application to the following URL:
 
@@ -102,5 +113,79 @@ The two tools are complementary. A typical session looks like this:
 
 - The MCP server exposes **public documentation only** — it cannot read or write your account, API keys, or trading history.
 - Documentation is refreshed automatically. There is no need to reconnect after pages change.
-- To query **live data** — current routes, prices, token lists, staking positions — use the [Aggregator API](/technical-guides/aggregator-api/introduction) and [Tokens API](/technical-guides/tokens-api) directly, not the MCP server.
+- To query **live data** — current routes, prices, token lists, staking positions — use the [trading agent MCP](#trading-agent-mcp) or the [Aggregator API](/technical-guides/aggregator-api/introduction) and [Tokens API](/technical-guides/tokens-api/introduction) directly.
 - If something is missing from the knowledge base or an answer looks wrong, reach out in [@swap.coffee DEV Chat](https://t.me/swapcoffee_dev_chat).
+
+## Trading agent MCP
+
+`https://backend.swap.coffee/mcp` (Streamable HTTP) lets an AI agent read the market and act on behalf of a person: swap at the best route across TON DEXes, place and cancel limit and DCA orders, claim rewards, manage [Pipes](/eng/user-guides/pipes) and the swap.coffee profile.
+
+### Connecting
+
+The server requires an API key from the [Developer Portal](/technical-guides/developer-portal). The **MCP Connect** section of [swap.coffee/developers](https://swap.coffee/developers) gives these configs with your key already inserted. The key is accepted in `Authorization: Bearer <key>` or `X-Api-Key`.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http swap-coffee https://backend.swap.coffee/mcp --header "Authorization: Bearer YOUR_API_KEY"
+```
+
+**Cursor, VS Code and other clients with `mcpServers`** (`.cursor/mcp.json` for Cursor)
+
+```json
+{
+  "mcpServers": {
+    "swap-coffee": {
+      "url": "https://backend.swap.coffee/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+**Claude Desktop** (`claude_desktop_config.json`, remote server through `mcp-remote`)
+
+```json
+{
+  "mcpServers": {
+    "swap-coffee": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://backend.swap.coffee/mcp", "--header", "X-Api-Key:YOUR_API_KEY"]
+    }
+  }
+}
+```
+
+Tool calls go to the swap.coffee API with the same key: they count towards the key's hourly limit and its usage statistics, and swaps and orders use the partner referral bound to the key.
+
+### Tools
+
+| Area | Tools | Wallet |
+|:--|:--|:--|
+| Key and wallet | `account_info`, `wallet_connect`, `wallet_status`, `wallet_disconnect` | — |
+| Market | `search_tokens`, `get_token`, `token_screener`, `get_token_trades`, `get_token_stats`, `get_token_candles`, `search_pools` | not needed |
+| | `get_portfolio` | not needed for any address; without an address — the connected wallet |
+| Swaps | `get_quote`, `get_swap_status` | not needed |
+| | `swap` | signature in the wallet |
+| Limit & DCA orders | `list_orders` | proof |
+| | `create_limit_order`, `create_dca_order`, `cancel_order` | signature in the wallet |
+| Claims | `get_claims` | proof |
+| | `claim` | signature in the wallet |
+| | `get_claim_status` | not needed |
+| Profile | `get_profile_transactions`, `get_profile_settings`, `update_profile_settings` | proof |
+| Pipes | `pipes_catalog`, `pipes_plan` | not needed |
+| | `pipes_list`, `pipe_flows`, `pipe_create`, `pipe_update`, `pipe_archive`, `pipe_recover` | proof |
+
+### How the wallet works
+
+The server is a regular TON Connect app, just like the website — it never holds wallet keys.
+
+1. `wallet_connect` returns connection links (Tonkeeper, MyTonWallet, Telegram Wallet, Tonhub; another wallet can be requested by name). The person opens the link and approves the connection.
+2. Together with the connection the wallet signs a TON proof for `swap.coffee`. The server uses it where the API requires proof of wallet ownership (orders, claims, profile, Pipes).
+3. Transactions — `swap`, orders, `claim` — are sent to the wallet for confirmation and are executed **only after the person confirms them**. Pipes and profile settings are changed by the agent directly.
+
+<Warning>
+  Keep the API key private: whoever knows it can request signatures from the wallet connected through MCP and use its proof until the wallet is disconnected (`wallet_disconnect`).
+</Warning>
+
+The server adds no restrictions of its own on top of the API — slippage, recipient and tokens work as in the API. Signature requests are limited to one at a time and 10 per minute per key.

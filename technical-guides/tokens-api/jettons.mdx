@@ -12,7 +12,7 @@ Each jetton entry contains the following fields:
 
 - **address** *(string, required)*: Raw blockchain address of the jetton master contract. ⚠️ Always returned in raw hex form (`workchain:hash`).
 - **decimals** *(integer, required)*: Number of decimal places the jetton supports.
-- **created_at** *(ISO 8601 datetime)*: Date and time the jetton was added to the list.
+- **created_at** *(ISO 8601 datetime)*: When the jetton appeared on-chain — the time of the first transaction of its master contract. For jettons whose on-chain date has not been reconciled yet, it is the time swap.coffee first indexed the jetton.
 - **total_supply** *(string)*: Total supply in base units (no decimal point).
 - **name** *(string)*: Jetton name, e.g. `Tether USD`.
 - **symbol** *(string)*: Jetton ticker, e.g. `USDT`.
@@ -41,7 +41,11 @@ The `market_stats` object aggregates the most recent on-chain and market data:
 - **tvl_usd** *(number)*: Total value locked in USD across supported pools.
 - **fdmc** *(number)*: Fully diluted market capitalization in USD.
 - **mcap** *(number)*: Circulating market capitalization in USD.
-- **trust_score** *(integer, 0–100)*: Reliability score computed from multiple signals.
+- **trust_score** *(integer, 0–100, nullable)*: swap.coffee trust score computed from on-chain data: verification, liquidity and its lock, holders and their concentration, token age, trading activity, admin rights and transfer taxes. `null` until the first calculation. The factor-by-factor breakdown is returned by the [jetton card](#jetton-card).
+- **volume_buy_usd_24h** *(number)*: USD volume of buys over the last 24 hours, from on-chain DEX trades.
+- **volume_sell_usd_24h** *(number)*: USD volume of sells over the last 24 hours, from on-chain DEX trades.
+- **unique_traders_24h** *(integer)*: Number of unique wallets that traded the jetton over the last 24 hours.
+- **lp_locked_percent** *(number, 0–100)*: Share of the jetton's liquidity (LP tokens) that is burned or held by lockers and farms.
 
 ### Verification Status
 
@@ -116,6 +120,44 @@ Returns up to 100 jettons per request. Supports filtering and pagination.
 
 ---
 
+## Screener
+
+```http
+GET /api/v3/screener
+```
+
+A sortable, filterable token list with the total number of matches — the list behind [swap.coffee/tokens](https://swap.coffee/tokens). The screener covers the most liquid jettons that have market statistics (up to 100 000), including ones that have not traded recently; narrow it down with `min_tvl_usd` and the other filters. The list is rebuilt about once a minute, so polling more often returns the same data.
+
+**Query parameters:**
+
+- **search** *(string)* — substring of the symbol or name, or an exact jetton master address.
+- **verification** *(array of verification statuses, default: `[WHITELISTED]`)* — repeat the parameter to pass several values.
+- **label_id** *(integer)* — only jettons carrying this [label](/technical-guides/tokens-api/labels).
+- **sort** *(enum, default: `VOLUME_24H`)* — `TVL`, `MCAP`, `FDMC`, `VOLUME_24H`, `PRICE`, `PRICE_CHANGE_5M`, `PRICE_CHANGE_1H`, `PRICE_CHANGE_6H`, `PRICE_CHANGE_24H`, `PRICE_CHANGE_7D`, `HOLDERS`, `TRADERS_24H`, `TRUST_SCORE`, `LP_LOCKED`, `CREATED_AT`.
+- **direction** *(`ASC` | `DESC`)* — sort direction; descending by default.
+- **min_tvl_usd**, **min_volume_usd_24h** *(number)*, **min_holders** *(integer)*, **min_trust_score** *(integer, 0–100)* — numeric filters.
+- **max_age_hours** *(integer, min: 1)* — only jettons that appeared within the last N hours (by `created_at`).
+- **page** *(integer, min: 1, default: 1)*, **size** *(integer, 1–100, default: 50)*.
+
+Search results are ordered by trust first — `WHITELISTED`, then `COMMUNITY`, `UNKNOWN` and `BLACKLISTED` (among the requested `verification` values), so a copycat never outranks the original. Within a level, the closest matches go first (exact symbol, then symbol prefix), then the `sort` order applies. If nothing matches, the screener falls back to the fuzzy search of [`GET /api/v3/jettons`](#list-jettons), keeping the numeric filters and the order by trust.
+
+**Response:** `200 OK`
+
+```json
+{
+  "total": 1834,
+  "items": [ /* jetton objects */ ]
+}
+```
+
+`total` is the number of jettons matching the filters across all pages.
+
+```bash
+curl "https://tokens.swap.coffee/api/v3/screener?verification=WHITELISTED&verification=COMMUNITY&min_tvl_usd=1000&sort=PRICE_CHANGE_24H&direction=DESC&size=20"
+```
+
+---
+
 ## Get a Single Jetton
 
 ```http
@@ -130,6 +172,70 @@ Fetch a single jetton by its master address.
 - **refresh_price** *(query, boolean, default: true)* — whether to recompute the current price on the fly from the latest pools state. Set to `false` for a cheaper read that returns a slightly stale price.
 
 **Responses:** `200 OK` — a [jetton object](#jetton-object) | `404 Not Found` — jetton is unknown.
+
+---
+
+## Jetton Card
+
+```http
+GET /api/v3/jettons/{address}/info
+```
+
+Extended information about a jetton: description, links, admin rights and the trust score breakdown.
+
+**Response:** `200 OK` | `404 Not Found` — jetton is unknown.
+
+- **jetton** — the [jetton object](#jetton-object).
+- **description** *(string)* — project description.
+- **links** *(array)* — `{ "type", "url" }`, where `type` is `website`, `telegram`, `twitter`, `discord`, `github` or `other`.
+- **admin_address** *(string)* — the jetton admin; absent when admin rights are renounced.
+- **admin_renounced** *(boolean)*.
+- **top10_holders_percent** *(number, 0–100)* — share of the supply held by the ten largest wallets. Pools, lockers and other contracts are not counted.
+- **trust_score_breakdown** *(object)*:
+  - **score** *(integer, 0–100)* — the trust score these inputs give right now.
+  - **factors** *(array)* — `factor`, `weight` (maximum points), `value` (0–1) and `points` (`weight × value`). Factors: `LIQUIDITY`, `LP_LOCKED`, `CONCENTRATION`, `HOLDERS`, `AGE`, `ACTIVITY`, `ADMIN`, `VERIFICATION`. Weights add up to 120 and the score is capped at 100: `VERIFICATION` gives its full 25 points only to `WHITELISTED` jettons and 5 to `COMMUNITY` ones.
+  - **fixed** *(boolean)* — the score is pinned and does not follow the factors: `BLACKLISTED` jettons always get 0 and the native coin 100.
+  - **tax_multiplier** *(number)* — penalty multiplier for transfer taxes, `1` means no penalty.
+  - **honeypot** *(boolean)* — the sell tax is 50% or more; the score is capped at 10.
+
+```json
+{
+  "jetton": { /* jetton object */ },
+  "description": "The utility token for the swap.coffee project…",
+  "links": [],
+  "admin_renounced": true,
+  "top10_holders_percent": 11.18,
+  "trust_score_breakdown": {
+    "score": 97,
+    "fixed": false,
+    "factors": [
+      { "factor": "LIQUIDITY", "weight": 25.0, "value": 0.4576, "points": 11.44 },
+      { "factor": "LP_LOCKED", "weight": 15.0, "value": 0.977, "points": 14.65 }
+    ],
+    "tax_multiplier": 1.0,
+    "honeypot": false
+  }
+}
+```
+
+---
+
+## Locks
+
+```http
+GET /api/v3/jettons/{address}/locks
+```
+
+Who holds the LP tokens of the jetton's largest pools and the jetton's own supply: burned (zero address), locked in a recognised locker contract (with unlock dates), staked in a farm, held by DEX contracts or by other contracts. A locker is recognised by the hash of its code, so a look-alike contract cannot pass for a lock.
+
+**Response:** `200 OK` | `404 Not Found` — jetton is unknown.
+
+- **ready** *(boolean)* — `false` while the first calculation is still running. The snapshot is calculated in the background; if it is not ready within a few seconds, repeat the request shortly.
+- **updated_at** *(datetime)* — when the snapshot was calculated.
+- **liquidity** — LP tokens of the jetton's pools: `burned_percent`, `locked_percent`, `farm_percent` (depositors can withdraw, so it is not a lock), `contract_percent`, and `pools` with the same split per pool plus `pool_address`, `dex`, `tvl_usd`, `lp_total_supply` and `holders`.
+- **supply** — where the jetton supply sits, based on the 100 largest holders: `burned_percent`, `locked_percent` (term not ended yet, vesting included), `unlocked_percent` (still in a locker, but the term has ended), `dex_percent`, `farm_percent`, `contract_percent` and `circulating_percent` (everything else). Together they add up to 100. `holders` lists the non-wallet holders, largest first.
+
+Each holder entry has `address`, `kind` (`BURNED`, `LOCKER`, `FARM`, `DEX`, `CONTRACT`), `share_percent`, `amount` (nano units) and, when known, `name`, `locker`, `unlock_at`, `full_unlock_at`, `lock_owner` (who receives the tokens after the unlock), `title` and `protocol` (for example `stonfi`, `dedust`, `tonraffles`).
 
 ---
 
@@ -156,13 +262,31 @@ Fetch up to 100 jettons at once. The request body is a JSON array of raw jetton 
 
 ---
 
+## Bulk Fetch by Symbols
+
+```http
+POST /api/v3/jettons/by-symbols
+```
+
+Fetch up to 100 jettons by their tickers. The request body is a JSON array of symbols, e.g. `["USDT", "CES"]`. Symbols are matched exactly (case-sensitive).
+
+For each symbol, one jetton is returned: the whitelisted one if present, otherwise the one with the highest TVL. Blacklisted jettons are never returned; unknown symbols are omitted from the response.
+
+**Query parameter:** `refresh_price` *(boolean, default: true)*.
+
+**Response:** `200 OK` — array of [jetton objects](#jetton-object).
+
+---
+
 ## Top Holders
 
 ```http
 GET /api/v3/jettons/{address}/holders
 ```
 
-Returns the **top 10 holders** of a jetton.
+Returns the largest holders of a jetton, ordered by balance.
+
+**Query parameter:** `limit` *(integer, 1–100, default: 10)* — how many holders to return.
 
 **Response:** `200 OK` — array of wallet entries, each with:
 
@@ -170,6 +294,11 @@ Returns the **top 10 holders** of a jetton.
 - **wallet** — jetton wallet address.
 - **master** — jetton master address.
 - **balance** — balance in nano units (string).
+- **share_percent** — share of the total supply, 0–100. Absent when the supply is unknown.
+- **kind** — what the holder is: `WALLET`, `BURNED` (zero address), `LOCKER`, `FARM`, `DEX` (router, vault or pool reserves) or `CONTRACT`. Present only for holders that have been classified.
+- **name** — known name of the holder (DNS name, labelled contract or locker name).
+- **unlock_at**, **full_unlock_at** — first and last unlock times, for lockers only.
+- **protocol** — machine id of the recognised protocol, e.g. `dedust` or `tonraffles`.
 
 ---
 

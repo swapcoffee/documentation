@@ -1,0 +1,635 @@
+---
+title: 'Portfolio API'
+description: 'Holdings, DeFi positions, PnL, history, activity, NFTs and the year in review of any TON wallet'
+icon: 'wallet'
+---
+
+# Introduction
+
+The Portfolio API returns everything a TON wallet holds and how it traded: tokens with prices and PnL, DeFi positions and open orders, value history, DEX trading statistics, the activity feed, NFTs with estimated value, earning opportunities for idle tokens and the year in review (Rewind). It powers [swap.coffee/portfolio](https://swap.coffee/portfolio) and [swap.coffee/rewind](https://swap.coffee/rewind).
+
+All endpoints live under:
+
+```
+https://backend.swap.coffee/v1/portfolio/{address}
+```
+
+The full schema of every response is in the **Aggregator API** reference (tag **Portfolio**). This page explains the concepts and shows the key requests.
+
+## Access
+
+- **Reading is public.** Every `GET` endpoint except the address book works for any address and needs no TON Proof: it returns only data that is already public on the blockchain.
+- **The address book is private.** `/labels` endpoints require the `x-verify` header with a TON Proof of the wallet in the path.
+- **API key.** Requests work without a key. For higher throughput pass your key in the `X-Api-Key` header — see [Developer Portal](/technical-guides/developer-portal).
+
+`{address}` is a wallet address in any standard form: user-friendly (`UQ…` / `EQ…`) or raw (`0:…`). An invalid address returns `400` with `{"error": "account address is not valid"}`.
+
+## Conventions
+
+- **Amounts** (`balance`, `amount`, `bought_amount`, …) are in tokens, not in nano units. `balance_raw` keeps the raw on-chain integer as a string.
+- **Values** with the `_usd` suffix are in US dollars; `_ton` — in the native coin.
+- **Times** are Unix timestamps in seconds, UTC.
+- **Tokens** are returned in the common `ApiToken` format: `address` (`{"blockchain": "ton", "address": "native" | "<jetton address>"}`) and `metadata` (name, symbol, decimals, verification, image).
+- **Periods** for `period` query parameters: `1d`, `7d`, `30d` (default), `90d`, `1y`, `all`.
+- **Errors** have the form `{"error": "<description>"}`. When an upstream data source is temporarily unavailable, `/history`, `/tokens/{token}` and `/nfts` return `503` — retry later.
+
+## Endpoints
+
+| Method | Path | What it returns |
+|---|---|---|
+| GET | `/v1/portfolio/{address}` | Tokens, DeFi positions, open orders, allocation and PnL summary |
+| GET | `/v1/portfolio/{address}/pnl` | PnL by token, including closed positions |
+| GET | `/v1/portfolio/{address}/history` | Value over time with breakdowns, PnL and trading volume |
+| GET | `/v1/portfolio/{address}/tokens/{token}` | One token on the wallet: price, balance and DEX trades |
+| GET | `/v1/portfolio/{address}/stats` | Trading statistics for a period |
+| GET | `/v1/portfolio/{address}/calendar` | Swaps and volume by day of a year |
+| GET | `/v1/portfolio/{address}/rewind` | Year in review |
+| GET | `/v1/portfolio/{address}/activity` | Activity feed, paginated |
+| GET | `/v1/portfolio/{address}/nfts` | NFTs with floor-price based estimation |
+| GET | `/v1/portfolio/{address}/opportunities` | Yield pools for idle tokens |
+| GET / PUT | `/v1/portfolio/{address}/labels` | Address book (TON Proof) |
+| DELETE | `/v1/portfolio/{address}/labels/{target}` | Delete an address book entry (TON Proof) |
+
+## Caching
+
+Responses are cached for a short time. The `Cache-Control` header of each response tells how long; polling more often than that returns the same data.
+
+| Endpoint | Cache |
+|---|---|
+| `/{address}` | 30 seconds |
+| `/pnl`, `/tokens/{token}`, `/stats`, `/calendar`, `/rewind`, `/opportunities` | 1 minute |
+| `/history` | 5 minutes |
+| `/nfts` | 5 minutes (30 seconds if the response is incomplete) |
+| `/activity`, `/labels` | no `Cache-Control` header |
+
+# How the data is calculated
+
+### PnL
+
+PnL is calculated from the wallet's **DEX trades** with the **average cost** method:
+
+- `unrealized_usd` — the result of the tokens still held, at the current price;
+- `realized_usd` — the result of what has already been sold;
+- `cost_usd` — the cost basis of the tokens still held and bought on DEXes.
+
+Tokens received not from DEX trades (transfer, withdrawal from a pool, reward) come for free: their entry price is zero, so their value is a profit — unrealized while held and realized when sold. Two exceptions: tokens that left the wallet and came back keep their entry price, and liquid staking tokens inherit the entry cost of the staked native coin. Paying the native coin for a token is not a sale. `tracked_amount` is the part of the balance that has an entry price; `received_amount` — what was received for free.
+
+### Value history
+
+The `/history` balances are reconstructed backwards from the current ones using the on-chain history of the wallet and priced with historical token prices. Positions outside the wallet (staking, lending, concentrated liquidity, farms) and funds in open orders are rebuilt from deposits and withdrawals and returned in `positions`; positions whose past is unknown are drawn at today's size for the whole period, their current value is in `untraced_usd`. The last point always equals the portfolio total. NFTs are not part of the history.
+
+Reading the history of a wallet for the first time takes time, so the response tells you how complete it is:
+
+- `syncing: true` — the history is still being read: **repeat the request** to get a longer or fuller history;
+- `complete: false` with `syncing: false` — the history is too long and was cut at `covered_from`.
+
+### Trading statistics
+
+`/stats`, `/calendar` and `/rewind` count the wallet's swaps on **all TON DEXes**, not only through swap.coffee. A multi-hop or split route counts as one swap. For swaps found only on-chain the volume is estimated by their TON or stablecoin side. If the wallet trades a lot, the response sets `truncated: true` — only the latest trades of the range were taken into account.
+
+# Requests
+
+## Wallet portfolio
+
+```
+GET /v1/portfolio/{address}
+```
+
+Tokens on the wallet, DeFi positions, open limit/DCA orders, allocation and PnL summary. NFTs are not included in `total_usd` — use [`/nfts`](#nfts).
+
+```bash
+curl https://backend.swap.coffee/v1/portfolio/UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV
+```
+
+```json
+{
+  "address": "UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV",
+  "updated_at": 1797432654,
+  "total_usd": 1520.37,
+  "total_ton": 2176.4,
+  "change_24h_usd": -12.4,
+  "change_24h_percent": -0.81,
+  "pnl": {
+    "unrealized_usd": 84.2,
+    "realized_usd": 310.5,
+    "cost_usd": 612.0,
+    "bought_usd": 4210.0,
+    "sold_usd": 3905.3,
+    "trades": 57,
+    "since": 1711665488
+  },
+  "allocation": [
+    { "key": "wallet", "value_usd": 1020.37, "share": 0.671 },
+    { "key": "liquidity", "value_usd": 500.0, "share": 0.329 }
+  ],
+  "categories": [
+    { "key": "stable", "value_usd": 640.0, "share": 0.627 },
+    { "key": "base", "value_usd": 380.37, "share": 0.373 }
+  ],
+  "tokens": [
+    {
+      "token": {
+        "address": { "blockchain": "ton", "address": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs" },
+        "metadata": { "name": "Tether USD", "symbol": "USDT", "decimals": 6, "listed": true, "verification": "whitelisted" }
+      },
+      "category": "stable",
+      "balance": 640.0,
+      "balance_raw": "640000000",
+      "price_usd": 1.0,
+      "value_usd": 640.0,
+      "share": 0.627,
+      "price_change_24h": 0.01
+    }
+  ],
+  "positions": [
+    {
+      "kind": "liquidity",
+      "protocol": "coffee",
+      "address": "EQB5CTG8aH64a_2ShYwylkg53-FjVDbqBeAxdmmGrHcEV0kw",
+      "tokens": [ ... ],
+      "value_usd": 500.0,
+      "apr": 21.3,
+      "tvl_usd": 845000.0,
+      "pool": { ... }
+    }
+  ],
+  "orders": [],
+  "warnings": []
+}
+```
+
+Key fields:
+
+| Field | Description |
+|---|---|
+| `allocation` | Where the funds are: `wallet`, `liquidity`, `staking`, `lending`, `vault`, `orders`; `share` is in `[0; 1]` |
+| `categories` | Wallet tokens by category: `base`, `stable`, `lst`, `lp`, `meme`, `protocol`, `infra`, `other` |
+| `tokens[].pnl` | Per-token PnL (see [PnL](#pnl)); absent if the token has no entry data |
+| `tokens[].apr` | APR of the token itself, e.g. for liquid staking tokens |
+| `positions[].kind` | `liquidity`, `liquid_staking`, `lending`, `vault`, `staking` |
+| `positions[].unlock_at` | When a locked position unlocks |
+| `positions[].lock_period_seconds` | Lock period when there is no fixed unlock time (the countdown starts with a withdrawal request) |
+| `positions[].pool` | The yield pool of the position, in the same format as the Yield API |
+| `orders` | Open limit / DCA orders: `input_left`, `output_accumulated` and their USD values |
+| `warnings` | Parts that could not be loaded this time: `positions`, `staking`, `orders`, `pnl`. Totals may be lower than they are |
+
+## PnL by token
+
+```
+GET /v1/portfolio/{address}/pnl
+```
+
+PnL summary (`total`) and per-token PnL, including tokens that were fully sold. Each entry has `open` (part of the balance has an entry price) and `closed` (something was sold with a result) flags — a partially sold token is both.
+
+```bash
+curl https://backend.swap.coffee/v1/portfolio/UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV/pnl
+```
+
+```json
+{
+  "total": { "unrealized_usd": 84.2, "realized_usd": 310.5, "cost_usd": 612.0, "bought_usd": 4210.0, "sold_usd": 3905.3, "trades": 57, "since": 1711665488 },
+  "tokens": [
+    {
+      "token": { "address": { "blockchain": "ton", "address": "EQCl0S4xvoeGeFGijTzicSA8j6GiiugmJW5zxQbZTUntre-1" }, "metadata": { "symbol": "CES", ... } },
+      "balance": 1200.0,
+      "price_usd": 0.5,
+      "value_usd": 600.0,
+      "open": true,
+      "closed": true,
+      "pnl": {
+        "tracked_amount": 1200.0,
+        "avg_entry_usd": 0.43,
+        "cost_usd": 516.0,
+        "unrealized_usd": 84.0,
+        "unrealized_percent": 16.3,
+        "realized_usd": 42.1,
+        "realized_percent": 12.0,
+        "bought_amount": 2000.0,
+        "bought_usd": 860.0,
+        "sold_amount": 800.0,
+        "sold_usd": 386.1,
+        "sold_cost_usd": 344.0,
+        "received_amount": 0.0,
+        "trades": 9,
+        "first_trade_at": 1745000000,
+        "last_trade_at": 1796000000
+      }
+    }
+  ]
+}
+```
+
+## Value history
+
+```
+GET /v1/portfolio/{address}/history?period=30d
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `period` | string | `1d`, `7d`, `30d` (default), `90d`, `1y`, `all` |
+
+The resolution depends on the period: 5 minutes for `1d`, 1 hour for `7d`, 4 hours for `30d`, 1 day for `90d`, `1y` and `all` (`resolution_seconds` in the response).
+
+```bash
+curl "https://backend.swap.coffee/v1/portfolio/UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV/history?period=7d"
+```
+
+```json
+{
+  "period": "7d",
+  "resolution_seconds": 3600,
+  "complete": true,
+  "syncing": false,
+  "covered_from": 1796827857,
+  "points": [
+    { "time": 1796828400, "value_usd": 1488.12, "value_ton": 2140.3, "realized_usd": 305.2, "unrealized_usd": 61.0, "volume_usd": 0.0, "swaps": 0 },
+    { "time": 1796832000, "value_usd": 1491.55, "value_ton": 2141.0, "realized_usd": 305.2, "unrealized_usd": 64.4, "volume_usd": 120.0, "swaps": 1 }
+  ],
+  "tokens": [
+    { "token": { ... }, "category": "stable", "values": [640.0, 640.0] }
+  ],
+  "other": [12.3, 12.1],
+  "categories": [
+    { "category": "stable", "values": [640.0, 640.0] }
+  ],
+  "sparklines": [
+    { "address": "native", "prices": [0.69, 0.7] }
+  ],
+  "positions": [500.0, 500.0],
+  "untraced_usd": 0.0
+}
+```
+
+- `points` — the wallet value at each moment, accumulated realized PnL and unrealized PnL at that moment, and the swaps (`swaps`, `volume_usd`) made since the previous point.
+- `tokens` — value by the largest tokens of the period, one value per point; `other` — all the remaining tokens.
+- `categories` — value by token category.
+- `sparklines` — price of the wallet tokens over the period, for small inline charts.
+- `positions` — value held outside the wallet (already included in `points`, `tokens` and `categories`).
+
+## Single token
+
+```
+GET /v1/portfolio/{address}/tokens/{token}?period=30d
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `token` (path) | string | Jetton address or `native` |
+| `period` | string | `1d`, `7d`, `30d` (default), `90d`, `1y`, `all` |
+
+Price, balance and value of one token on the wallet over time, plus the wallet's DEX trades with it within the period (oldest first). `trades_truncated: true` means there were more trades than returned.
+
+```bash
+curl "https://backend.swap.coffee/v1/portfolio/UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV/tokens/native?period=30d"
+```
+
+```json
+{
+  "token": { ... },
+  "category": "base",
+  "period": "30d",
+  "resolution_seconds": 14400,
+  "complete": true,
+  "balance": 550.0,
+  "price_usd": 0.69,
+  "value_usd": 379.5,
+  "price_change_24h": -1.2,
+  "points": [
+    { "time": 1794844800, "price_usd": 0.72, "balance": 500.0, "value_usd": 360.0 }
+  ],
+  "trades": [
+    {
+      "id": "…",
+      "time": 1795000000,
+      "side": "buy",
+      "amount": 50.0,
+      "price_usd": 0.7,
+      "usd": 35.0,
+      "counter_token": { ... },
+      "counter_amount": 35.0,
+      "dexes": ["stonfi_v2"],
+      "via_swap_coffee": true,
+      "route_id": 123456
+    }
+  ],
+  "trades_truncated": false,
+  "pnl": { ... }
+}
+```
+
+## Trading statistics
+
+```
+GET /v1/portfolio/{address}/stats?period=30d
+```
+
+How the wallet traded during the period: number of swaps, volume, average and largest swap, swaps via swap.coffee, with MEV protection and in Smart Mode, swaps executed by limit and DCA orders, a row for every day, and breakdowns by DEX and by the most traded tokens.
+
+```bash
+curl "https://backend.swap.coffee/v1/portfolio/UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV/stats?period=30d"
+```
+
+```json
+{
+  "period": "30d",
+  "from": 1794840658,
+  "to": 1797432658,
+  "swaps": 12,
+  "failed_swaps": 1,
+  "volume_usd": 5320.5,
+  "avg_swap_usd": 443.4,
+  "largest_swap_usd": 1800.0,
+  "via_swap_coffee": 9,
+  "via_swap_coffee_volume_usd": 4700.0,
+  "mev_protected": 4,
+  "smart_mode": 3,
+  "limit_orders": 1,
+  "dca_orders": 2,
+  "tokens_traded": 4,
+  "active_days": 7,
+  "days": [ { "time": 1794787200, "swaps": 2, "volume_usd": 310.0 } ],
+  "dexes": [ { "dex": "stonfi_v2", "swaps": 7, "volume_usd": 3100.0 } ],
+  "tokens": [ { "token": { ... }, "swaps": 8, "bought_usd": 2100.0, "sold_usd": 1500.0 } ],
+  "truncated": false
+}
+```
+
+`swaps` counts executed swaps; `failed_swaps` — swaps through swap.coffee that were not executed (funds returned). In `dexes`, a swap is counted for every DEX it was routed through, fully or partially.
+
+## Trading calendar
+
+```
+GET /v1/portfolio/{address}/calendar?year=2026
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `year` | integer | Calendar year (UTC), from 2019. If omitted — the current year |
+
+Every day of the year (of the current year — up to today) with the number of swaps and volume. `first_swap_at` is the earliest swap of the wallet on any DEX — years before it have nothing to show.
+
+```json
+{
+  "year": 2026,
+  "from": 1767225600,
+  "to": 1797432657,
+  "first_swap_at": 1711665488,
+  "swaps": 31,
+  "volume_usd": 55947.13,
+  "active_days": 14,
+  "days": [ { "time": 1767225600, "swaps": 0, "volume_usd": 0.0 } ],
+  "truncated": false
+}
+```
+
+## Year in review (Rewind)
+
+```
+GET /v1/portfolio/{address}/rewind?year=2026
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `year` | integer | Calendar year (UTC), from 2019. If omitted — the current year |
+
+The data behind [Rewind](https://swap.coffee/rewind): how much, what, when and where the wallet traded during the year.
+
+<Note>
+  The year is read from the blockchain in portions. While `complete` is `false`, the numbers are not final: **repeat the request** after a second or two — each request continues where the previous one stopped.
+</Note>
+
+```bash
+curl "https://backend.swap.coffee/v1/portfolio/UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV/rewind?year=2026"
+```
+
+```json
+{
+  "year": 2026,
+  "from": 1767225600,
+  "to": 1797432657,
+  "complete": true,
+  "swaps": 31,
+  "volume_usd": 55947.14,
+  "active_days": 14,
+  "longest_streak": 2,
+  "longest_pause": { "days": 82, "swaps_before": 2, "swaps_after": 29, "resumed_at": 1775433600 },
+  "busiest_day": { "time": 1788220800, "swaps": 5, "volume_usd": 17393.18 },
+  "months": [ { "month": 1, "swaps": 2, "volume_usd": 3103.35 }, ... ],
+  "active_months": 8,
+  "peak_month": 7,
+  "hours": [1, 0, 0, ...],
+  "peak_hour": 19,
+  "night_swaps": 1,
+  "tokens_traded": 7,
+  "top_tokens": [ { "token": { ... }, "swaps": 22, "volume_usd": 45163.65 } ],
+  "dexes": [ { "dex": "dedust", "swaps": 16 }, { "dex": "stonfi_v2", "swaps": 14 } ],
+  "via_swap_coffee": 20,
+  "via_swap_coffee_volume_usd": 52070.22,
+  "mev_protected": 10,
+  "limit_orders": 0,
+  "dca_orders": 0,
+  "persona": "loyalist",
+  "biggest_swap": { "volume_usd": 13873.99, "time": 1788283558, "sold": { ... }, "bought": { ... } },
+  "first_swap": { "volume_usd": 764.8, "time": 1768410820, "sold": { ... }, "bought": { ... } },
+  "first_swap_ever_at": 1711665488,
+  "transactions": { "initiated": 777, "monthly": [53, 6, ...], "as_of": 1797432598 }
+}
+```
+
+| Field | Description |
+|---|---|
+| `longest_streak` | The longest run of days in a row with at least one swap |
+| `longest_pause` | The longest break between two days with swaps; `swaps_before + swaps_after` is every swap of the year |
+| `peak_month` | Month with the most swaps (1 — January); absent if there were no swaps |
+| `hours`, `peak_hour`, `night_swaps` | Swaps by hour of the day, **UTC**; night is 22:00–05:59. Empty / absent if the hours are unknown. Convert to the viewer's time zone yourself |
+| `top_tokens` | Up to 50 most traded tokens by number of swaps; the base coin is not among them. `tokens_traded` is the full count |
+| `biggest_swap`, `first_swap` | `time` is absent if only the size of the swap is known |
+| `persona` | `observer` (no swaps), `tourist` (a few swaps), `trader`, `regular` (traded every third day or more often), `explorer` (tried dozens of tokens), `loyalist` (most swaps with one token), `sniper` (few but large swaps), `machine` (a thousand swaps or more), `whale` (a million dollars of volume or more) |
+| `transactions` | Transactions the wallet started itself (one per signed command) by month, counted up to `as_of`; incoming transfers are not counted |
+
+## Activity feed
+
+```
+GET /v1/portfolio/{address}/activity?size=50&type=swap
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `cursor` | string | `next_cursor` from the previous page |
+| `size` | integer | Page size, 1–100, default 50 |
+| `type` | string | `all` (default), `swap`, `transfer`, `nft`, `defi` |
+
+Newest first. A swap executed through swap.coffee — including MEV protection, a limit or a DCA order — is a single entry with what was sold and what was bought; everything else comes from the on-chain history of the wallet. When `next_cursor` is absent, there is nothing more.
+
+```bash
+curl "https://backend.swap.coffee/v1/portfolio/UQCNTO0Nh0Z7QNyRW1BLWfk08f2dAOw4izrx9sO6OUPg4DoV/activity?size=2"
+```
+
+```json
+{
+  "items": [
+    {
+      "id": "…",
+      "type": "swap",
+      "time": 1797345900,
+      "status": "ok",
+      "sent": [ { "token": { ... }, "amount": 100.0, "usd": 69.0 } ],
+      "received": [ { "token": { ... }, "amount": 68.9, "usd": 68.9 } ],
+      "swap": {
+        "via_swap_coffee": true,
+        "mev_protected": true,
+        "smart_mode": false,
+        "dexes": ["stonfi_v2", "dedust"],
+        "legs": 2,
+        "failed_legs": 0,
+        "route_id": 123456
+      },
+      "explorer_ids": ["…"],
+      "is_scam": false
+    },
+    {
+      "id": "…",
+      "type": "receive",
+      "time": 1797345867,
+      "status": "ok",
+      "sent": [],
+      "received": [ { "token": { ... }, "amount": 2.025 } ],
+      "counterparty": { "address": "UQCAaafZ41ubBLIxUJ5AjBv3wBNWkXBhc6lRbFuin1MkYTUU", "is_scam": false },
+      "explorer_ids": ["…"],
+      "is_scam": false
+    }
+  ],
+  "next_cursor": "…"
+}
+```
+
+- `type`: `swap`, `send`, `receive`, `nft_send`, `nft_receive`, `nft_purchase`, `stake`, `unstake`, `deposit`, `withdraw`, `claim`, `liquidity_add`, `liquidity_remove`, `mint`, `burn`, `contract_call`, `other`.
+- `status`: `ok`, `failed`, `pending`.
+- `counterparty.kind` is set for swap.coffee's own contracts: `mev_protection`, `strategy_wallet`, `swap_router`, `coffee_staking`.
+- `swap.order_type` / `swap.order_id` are set when the swap was executed by a strategy order.
+- `explorer_ids` — ids of the blockchain events the entry consists of.
+- `is_scam` marks spam; don't render links from its `comment`.
+
+## NFTs
+
+```
+GET /v1/portfolio/{address}/nfts
+```
+
+NFTs of the wallet grouped by collection, with an estimate. A verified liquid collection is valued at its market floor (`price_source: "floor"`); an NFT without a floor that the wallet bought for the native coin is valued at the purchase price (`price_source: "purchase"`). `estimated_ton` / `estimated_usd` is the sum of these estimates. `truncated: true` means the wallet holds more NFTs than returned.
+
+```json
+{
+  "count": 13,
+  "estimated_ton": 9.32,
+  "estimated_usd": 6.51,
+  "truncated": false,
+  "collections": [
+    { "address": "EQBD8aBKC4NsnYMqtkCfPQk2EVnieynJQp1UgZVyx1VmR5Ml", "name": "Witch Hats", "count": 1, "verified": true, "floor_ton": 9.23, "value_ton": 9.23, "value_usd": 6.45 }
+  ],
+  "items": [
+    {
+      "address": "EQDyuAFPCjLDDjT45uhgsll_8kCgWFzx-5sFgLcei3DqV5_l",
+      "name": "Witch Hat #52072",
+      "collection_address": "EQBD8aBKC4NsnYMqtkCfPQk2EVnieynJQp1UgZVyx1VmR5Ml",
+      "collection_name": "Witch Hats",
+      "verified": true,
+      "on_sale": false,
+      "floor_ton": 9.23,
+      "value_ton": 9.23,
+      "price_source": "floor"
+    }
+  ]
+}
+```
+
+## Earning opportunities
+
+```
+GET /v1/portfolio/{address}/opportunities
+```
+
+Yield pools where tokens sitting idle on the wallet could be supplied, with the estimated yearly income at the current APR, most profitable first.
+
+- Only wallet tokens worth at least **$5** are considered (LP tokens are skipped).
+- Only trusted pools with TVL of at least **$10,000** and APR between 0.1% and 300% are suggested. Pools where the wallet already has a position are skipped.
+- For DEX pools, the wallet may hold both tokens of the pair or only one side of it; `held_tokens` tells which.
+- Every wallet token gets its own quota, so large balances don't crowd out the rest. The list is sorted by `estimated_yearly_usd` and holds up to 48 opportunities.
+
+```json
+[
+  {
+    "kind": "lending",
+    "pool": { "address": "EQANz_dyXbjqaX7khxz5os0HFg9-NWow7p3JMoCvC-lcFwzY", "protocol": "dao_lama_vault", "is_trusted": true, "tokens": [ ... ], "pool_statistics": { "tvl_usd": 33419.49, "apr": 16.3, ... } },
+    "held_tokens": [ { "address": { "blockchain": "ton", "address": "native" }, "metadata": { "symbol": "GRAM", ... } } ],
+    "idle_usd": 18.87,
+    "apr": 16.3,
+    "estimated_yearly_usd": 3.08
+  }
+]
+```
+
+`pool` has the same format as in the Yield API, so you can build deposit transactions for it the same way — see [Yield Aggregator internals](/technical-guides/aggregator-api/yield-internals).
+
+## Address book
+
+The address book is a private list of labeled wallets of an account. All three endpoints require the `x-verify` header — a TON Proof of the wallet in the path, as a JSON string:
+
+```json
+{
+  "public_key": "<hex>",
+  "wallet_state_init": "<base64>",
+  "proof": {
+    "timestamp": 1797432000,
+    "domain_len": 11,
+    "domain_val": "swap.coffee",
+    "payload": "<payload>",
+    "signature": "<base64>"
+  }
+}
+```
+
+A proof is accepted for 10 days after its `timestamp`. A missing header returns `400`, a wrong proof — `403`.
+
+**List labels:**
+
+```bash
+curl https://backend.swap.coffee/v1/portfolio/{address}/labels \
+  -H 'x-verify: {"public_key":"…","wallet_state_init":"…","proof":{…}}'
+```
+
+```json
+[
+  { "address": "UQCAaafZ41ubBLIxUJ5AjBv3wBNWkXBhc6lRbFuin1MkYTUU", "label": "Cold wallet", "is_own": true, "created_at": 1797000000 }
+]
+```
+
+**Create or update a label:**
+
+```bash
+curl -X PUT https://backend.swap.coffee/v1/portfolio/{address}/labels \
+  -H 'Content-Type: application/json' \
+  -H 'x-verify: {"public_key":"…","wallet_state_init":"…","proof":{…}}' \
+  -d '{"address": "UQCAaafZ41ubBLIxUJ5AjBv3wBNWkXBhc6lRbFuin1MkYTUU", "label": "Cold wallet", "is_own": true}'
+```
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `address` | string | Yes | The wallet to label |
+| `label` | string | Yes | 1–48 characters |
+| `is_own` | boolean | No | `true` if the labeled wallet belongs to the account itself (default `false`) |
+
+**Delete a label:**
+
+```bash
+curl -X DELETE https://backend.swap.coffee/v1/portfolio/{address}/labels/{target} \
+  -H 'x-verify: {"public_key":"…","wallet_state_init":"…","proof":{…}}'
+```
+
+# Tips
+
+- `/v1/portfolio/{address}` alone is enough for a balance screen. Load `/history`, `/nfts` and `/activity` separately, in parallel.
+- Check `warnings` in the portfolio response: if a part could not be loaded, totals may be lower than they are — show a hint and retry later.
+- When `/history` returns `syncing: true` or `/rewind` returns `complete: false`, poll again after a few seconds instead of treating the data as final.
+- `/rewind` returns hours in UTC — shift `hours` to the user's time zone before showing the peak hour.

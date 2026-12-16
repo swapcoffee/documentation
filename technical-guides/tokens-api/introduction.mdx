@@ -22,11 +22,13 @@ You can generate your own API wrapper with any OpenAPI code generator.
 
 All read endpoints documented here are public and require no authentication. Public access is rate-limited to roughly **1 request per second per IP**. Beyond that, the API returns `429 Too Many Requests`.
 
-If you need higher throughput for an integration, request an API key through the [Get API Key](https://swapcoffee.typeform.com/to/Zx49Ho3y) form and pass it via the `X-Api-Key` header:
+If you need higher throughput for an integration, get an API key in the [Developer Portal](https://swap.coffee/developers) — it is issued instantly and works for both the Tokens API and the Aggregator API (see [plans and limits](/technical-guides/developer-portal#plans)). Pass it via the `X-Api-Key` header:
 
 ```bash
 curl -H "X-Api-Key: <your-api-key>" https://tokens.swap.coffee/api/v3/jettons
 ```
+
+Responses to requests with a key carry `X-RateLimit-Limit` and `X-RateLimit-Remaining` headers with the key's hourly limit and what is left of it.
 
 ## Error Format
 
