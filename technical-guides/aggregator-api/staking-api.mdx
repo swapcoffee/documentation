@@ -32,7 +32,7 @@ For example, for stTON (Bemo), the staking pool object looks like this:
     "address": "0:cd872fa7c5816052acdf5332260443faec9aacc8c21cca4d92e7f47034d11892",
     "name": "bemo",
     "url": "https://app.bemo.fi/",
-    "description": "bemo is a non-custodial liquid staking protocol built on The Open Network (TON) blockchain. It is the first liquid staking application on TON that allows you to stake native TON tokens and, in return, get stTON tokens which you can use freely in DeFi.",
+    "description": "bemo is a non-custodial liquid staking protocol built on The Open Network (TON) blockchain. It is the first liquid staking application on TON that allows you to stake native GRAM tokens and, in return, get stTON tokens which you can use freely in DeFi.",
     "minimum_deposit_ton": 1,
     "apy": 3.83,
     "exchange_rate": 1.0654336036660292,
@@ -51,9 +51,9 @@ For example, for stTON (Bemo), the staking pool object looks like this:
 | name | string | Yes | The name of the staking pool |
 | url | string | No | URL to the staking pool's website or documentation |
 | description | string | No | A description of the staking pool, its features, and benefits |
-| minimum_deposit_ton | number | No | The minimum amount of TON that can be staked in this pool |
+| minimum_deposit_ton | number | No | The minimum amount of GRAM that can be staked in this pool |
 | apy | number | No | Annual Percentage Yield - the expected yearly return from staking in this pool |
-| exchange_rate | number | Yes | The exchange rate between the staked token and the received token (e.g., TON to liquid staking token) |
+| exchange_rate | number | Yes | The exchange rate between the staked token and the received token (e.g., GRAM to liquid staking token) |
 | cycle_end | integer | No | Unix timestamp indicating when the current staking cycle ends |
 
 # Transaction Builder API
@@ -63,7 +63,7 @@ eliminate the need for users to manually construct transactions.
 
 ### Stake Transactions
 
-To build a transaction for staking TON tokens, use the following endpoint:
+To build a transaction for staking GRAM, use the following endpoint:
 
 ```
 POST https://backend.swap.coffee/v2/stake/ton/transaction
@@ -78,7 +78,7 @@ The stake transaction endpoint requires a JSON request body with the following p
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | sender_address | string | Yes | The address of the sender who will sign and send the transaction |
-| amount | number | Yes | The amount of TON tokens to stake |
+| amount | number | Yes | The amount of GRAM to stake |
 | token_address | string | Yes | The address of the staking pool token (e.g., stTON, hTON, tsTON) |
 | referral_name | string | No | Optional referral name for tracking purposes |
 
@@ -117,7 +117,7 @@ The endpoint returns a response with the following structure:
 
 ### Unstake Transactions
 
-To build a transaction for unstaking TON tokens, use the following endpoint:
+To build a transaction for unstaking GRAM, use the following endpoint:
 
 ```
 POST https://backend.swap.coffee/v2/unstake/ton/transaction

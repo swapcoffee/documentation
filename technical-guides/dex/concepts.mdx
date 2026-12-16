@@ -12,7 +12,7 @@ Every token, currency or fund user wants to swap or deposit as liquidity through
 As for now, protocol supports 3 types of assets (and more may be added in the future).
 Each of them corresponds to a unique [TL-B scheme](/technical-guides/dex/tlb-schemes#asset), and they're as follows:
 
-- **native** - our naming for **TON**coin itself.
+- **native** - our naming for **GRAM** itself.
 - **jetton** - any token that corresponds to the [Jetton Standard](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md) built on TON Blockchain.
 - **extra** - tokens that were added to the TON Blockchain as [Extra Currencies](https://docs.ton.org/v3/documentation/dapps/defi/coins#extra-currencies).
 
@@ -26,7 +26,7 @@ mathematically ensure that trades are being performed at a fair (for all partici
 taken out of the **DEX** than was invested in it and a lot of other more-technical things.
 
 Each pool is uniquely identified by its assets pair, AMM strategy and AMM settings. It means that within a single implementation of
-a **swap.coffee DEX** there could not exist two pools of the same AMM strategy, AMM settings and, for example, an assets pair of TON/USDT.
+a **swap.coffee DEX** there could not exist two pools of the same AMM strategy, AMM settings and, for example, an assets pair of GRAM/USDT.
 
 Current implementation supports only 2 AMM strategies described below, however the contracts are already coded to support
 more strategies if (when) it will be needed. If you're interested in addition of new AMM strategies, please contact
@@ -91,7 +91,7 @@ sends an inter-contract message to the corresponding **Vault**, and after that y
 **Vault** itself, as a naming, is a declaration of not a contract source code, but of a type (or rather interface) of contracts.
 Each asset type has its own implementation of **Vault** contract, therefore there are 3 of them:
 
-- **Native Vault** - there is only one, and it serves as a treasury for **TON**coin.
+- **Native Vault** - there is only one, and it serves as a treasury for **GRAM**.
 - **Jetton Vaults** - there is one for every **Jetton** our there.
 - **Extra Vaults** - similarly to **Jetton Vaults**, there is one for every **Extra Currency** in TON Blockchain; but also similarly to **Native Vault** it accepts direct messages (i.e. transactions) from the users, whilst **Jetton Vaults** react to payloads from jetton transfer notifications.
 

@@ -1,0 +1,146 @@
+---
+title: 'Developer Portal: API keys & plans'
+description: 'Get an API key, pick a plan, pay on-chain and run your own partner referral.'
+icon: 'key'
+---
+
+The **Developer Portal** — [swap.coffee/developers](https://swap.coffee/developers), page **API & MCP Connect** — is a self-service
+dashboard for everyone who builds on swap.coffee: integrators, wallets, bots and AI agents.
+
+In the portal you can:
+
+- get an API key for the **Aggregator API** and the **Tokens API** in one click;
+- upgrade the key to a paid plan and pay for it on-chain in GRAM;
+- watch hourly usage of each key;
+- register a **partner referral**, set your own swap fee and see routes and volume built through it;
+- connect an AI agent through [MCP](/technical-guides/mcp#trading-agent-mcp) with the same key.
+
+There are no forms and no moderation: the key works right after it is created.
+
+## Getting a key
+
+1. Open [swap.coffee/developers](https://swap.coffee/developers).
+2. Connect your wallet. The portal identifies you by the wallet and its TON Connect proof — there is no separate sign-up or password.
+3. Press **Create a key**. The key starts on the **Free** plan and works right away.
+4. Press **Show** / **Copy** on the key card and pass the key in the `X-Api-Key` header:
+
+```bash
+curl -H "X-Api-Key: <your key>" \
+  "https://backend.swap.coffee/v1/route" \
+  -H "Content-Type: application/json" \
+  -d '{"input_token":{"blockchain":"ton","address":"native"},"output_token":{"blockchain":"ton","address":"EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"},"input_amount":10}'
+```
+
+The same key is accepted by `https://backend.swap.coffee` (Aggregator API) and `https://tokens.swap.coffee` (Tokens API).
+
+<Note>
+  The wallet confirmation (TON proof) is valid for 10 days. When it expires the page asks you to **Reconnect wallet** — this takes one signature, your keys stay as they are.
+</Note>
+
+## Plans
+
+| Plan | Price | Requests per hour | API keys per wallet | Partner program | Capabilities |
+|---|---|---|---|---|---|
+| **Free** | free, forever | 7 200 | 1 | — | Aggregator & Tokens API access |
+| **Pro** | 100 GRAM / 30 days | 36 000 | up to 5 | ✅ | + complex routes (more splits and hops), extended transaction status |
+| **Business** | 1 000 GRAM / 30 days | 180 000 | up to 20 | ✅ | + cyclic routes (same input and output token) |
+
+The current plans and prices are always available without authorization:
+
+```bash
+curl https://backend.swap.coffee/v1/developer/plans
+```
+
+Prices in the response are in nano-GRAM (`"price": "100000000000"` = 100 GRAM); `hourly_limit`, `max_keys` and `partner_program` describe the plan.
+
+What the capabilities mean:
+
+- **Complex routes.** With a Free key route requests are limited to `max_splits ≤ 4` and `max_length ≤ 4`; Pro and Business keys can request up to 20 splits and paths of 5 tokens (see [Routing](/technical-guides/aggregator-api/routing#advanced-usage)).
+- **Extended transaction status.** Route and transaction status endpoints return extended information about the execution.
+- **Cyclic routes.** Routes whose input and output token are the same (arbitrage-style cycles) — Business only.
+
+### Limits
+
+- The limit is counted **per key and per hour**. All requests made with the key count towards it, including requests of an AI agent connected through MCP.
+- The Tokens API returns the current state in the `X-RateLimit-Limit` and `X-RateLimit-Remaining` response headers and answers `429 Too Many Requests` when the limit is exhausted.
+- Number of keys and access to the partner program are rights of the **wallet**: the best plan currently active on any of its keys applies.
+
+### When a paid plan ends
+
+The key is **not disabled**: it returns to the Free limit and keeps working. Keys and partner referrals created earlier keep working too, but you cannot create new ones above the Free allowance until you extend a plan.
+
+## Paying for a plan
+
+Payment is a regular on-chain transfer in **GRAM** from the connected wallet. There is no auto-renewal: you prepay one or more 30-day periods.
+
+1. On the key card press **Upgrade** (or **Extend**), choose the plan and the period.
+2. Press **Pay** and confirm the transfer in your wallet. The portal creates an invoice and prepares the transfer: the recipient address and a **payment comment** that identifies the invoice.
+3. The plan is activated once the transfer is confirmed on-chain, usually within a minute. You can close the window — the payment is applied automatically.
+
+Details:
+
+- **Partial payments.** An invoice can be paid with several transfers carrying the same comment; the plan is activated when the full amount has arrived. Overpayments are not refunded.
+- **Invoice lifetime.** An unpaid invoice expires after 30 minutes, but a payment that arrives later is still applied. A wallet can have up to 5 unpaid invoices at a time.
+- **Switching plans.** If the key is already on another paid plan, its remaining time is converted to the new plan by price and added on top.
+- **Payments history.** All invoices and their statuses (**Pending**, **Paid**, **Expired**, **Not applied**) are listed in the **Payments** section.
+- **Not applied** means the payment arrived for a key that has been revoked or a plan that no longer exists. Contact the [developer chat](https://t.me/swapcoffee_dev_chat) and mention the payment comment.
+
+## Managing keys
+
+| Action | What happens |
+|---|---|
+| **Rename** | Sets a label to tell keys apart. |
+| **Rotate** | The key gets a new secret and keeps its plan and paid time. The old secret stops working within a minute — update it in your integration. |
+| **Revoke** | Requests with the key are rejected and its paid time is lost. Cannot be undone. |
+| **Partner referral** | Binds one of your partner referrals to the key: it is applied to every request that has no `referral_name`. |
+
+Each key card shows its limit, the plan expiry date, requests in the current hour and a 24-hour usage chart. Usage statistics are approximate and are kept for about a week.
+
+### Checking a key from code
+
+`GET /v1/developer/key` returns what the key from `X-Api-Key` gives to the request — useful for health checks of an integration:
+
+```bash
+curl -H "X-Api-Key: <your key>" https://backend.swap.coffee/v1/developer/key
+```
+
+```json
+{
+  "plan": "pro",
+  "hourly_limit": 36000,
+  "options": ["paid", "extended_tx_status"],
+  "paid_until": 1768471200000,
+  "referral_name": "my-wallet"
+}
+```
+
+`paid_until` is epoch milliseconds; it is absent for Free and lifetime plans. An unknown or revoked key gets `401`.
+
+<Note>
+  Key and plan management endpoints (`/v1/developer/user/{address}/...`) require a TON proof signed for the swap.coffee domain, so they are available only from the portal page. Use the page to create, pay for and rotate keys.
+</Note>
+
+## Partner program
+
+Available on **Pro** and **Business**. A partner referral lets you earn on swaps made through your integration.
+
+1. In **Partner program** press **Create a referral**.
+2. Choose a **referral name** — 3–32 characters: `a–z`, `0–9`, dot, dash, underscore — and a **payout wallet**. The referral works immediately; a wallet can have up to 3 referrals.
+3. Use it either way:
+   - pass it as `referral_name` in route requests, or
+   - bind it to an API key on the key card — then every request of the key uses it without extra fields.
+4. Optionally set **your fee**: a percent of the input (up to **1%**) and/or a fixed amount (up to **1 GRAM**), with optional minimum and maximum. The fee is charged in GRAM as an extra message of the swap transaction and goes straight to the payout wallet with every swap built with the referral.
+
+The referral card shows **routes**, **volume** and **referral fees** for the last 30 days. A referral can be blocked by moderators in case of abuse; a blocked referral stops working.
+
+<Tip>
+  Partners already registered with swap.coffee before the portal see their referral in the portal as well when they connect the payout wallet. Their referral wallet also receives a share of DEX referral fees.
+</Tip>
+
+## MCP Connect
+
+The **MCP Connect** section of the page gives ready-to-copy configs for Claude Code, Cursor and Claude Desktop with your key already inserted. See [MCP](/technical-guides/mcp#trading-agent-mcp) for what the agent can do.
+
+## Support
+
+Questions about plans, payments or partner fees — [@swapcoffee_dev_chat](https://t.me/swapcoffee_dev_chat).

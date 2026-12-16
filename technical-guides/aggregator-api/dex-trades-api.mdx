@@ -1,0 +1,535 @@
+---
+title: 'DEX Trades API'
+description: 'OHLCV candles, trades, top traders, pools and live market stats for any token on TON.'
+icon: 'chart-candlestick'
+---
+
+The DEX Trades API serves market data built from on-chain swaps on TON DEXes, indexed by swap.coffee. The same data powers the [Tokens](https://swap.coffee/tokens) section of swap.coffee: price charts, the trades feed, top traders, pools and the activity stats on every token page.
+
+- **REST base URL:** `https://backend.swap.coffee/v1/dextrades`
+- **WebSocket:** `wss://backend.swap.coffee/ws/dextrades`
+- **Full schema:** the `DexTrades` group of the [Aggregator API reference](https://backend.swap.coffee/swagger-ui).
+
+This page explains the concepts and the key endpoints. Field-by-field schemas are in the API reference.
+
+---
+
+## Conventions
+
+- **Token address** (`{token}` in the path, `tokens` and `token` in queries) — any TON address form: raw (`0:a5d1…`) or user-friendly (`EQCl…`). Use `native` for the native coin. Responses echo addresses in user-friendly form; the native coin is `native`.
+- **Time** — Unix timestamps in **seconds** (UTC). Time windows are half-open: `[from, to)`.
+- **Prices and volumes** are in **USD** unless the endpoint has a `currency` parameter.
+- **Price change** (`change`, `chg`) is a **fraction**: `0.05` means +5%, `-0.1` means −10%. Note that `market_stats.price_change_*` in the [Tokens API](/technical-guides/tokens-api/jettons) is in percent.
+- **Buy / sell** is always from the point of view of the requested token: `is_buy: true` means the wallet received the token.
+- **Errors** — invalid input returns `400 Bad Request`, usually with a body like `{"error": "resolution must be one of [60, 300, …] seconds, but was 120"}`.
+- **Caching** — most responses carry a `Cache-Control` header (see [Caching](#caching)). Polling more often than `max-age` returns the same data.
+- **Access** — the endpoints are public and need no authentication. Request limits are the same as for the rest of the Aggregator API: see [API Limitations](/technical-guides/aggregator-api/introduction#api-limitations) and pass an `X-Api-Key` if you need more throughput.
+
+### Primary Pool
+
+Charts and price change are **pool-based**: a candle series always belongs to one pool, so its open/close prices come from the same market and do not jump between pools.
+
+- Pass `pool` to get the series of a specific pool.
+- Without `pool`, the backend picks the token's **primary pool** — the pool with the largest trading volume over the last 24 hours. If the token has not traded for 24 hours, the pool with the largest TVL is used.
+- Candle responses return the pool that was actually used in the `pool` field (absent if the token has no pools and no trades).
+
+Everything else — trades, stats, market cap, top traders and activity — is **aggregated across all pools** of the token.
+
+### Resolutions
+
+Endpoints that work with candles accept only these resolutions (candle length, seconds):
+
+| `resolution` | 60 | 300 | 900 | 1800 | 3600 | 14400 | 21600 | 43200 | 86400 |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| Timeframe | 1m | 5m | 15m | 30m | 1h | 4h | 6h | 12h | 1d |
+
+---
+
+## Endpoints
+
+| Method | Path | What it returns |
+|:--|:--|:--|
+| `GET` | [`/v1/dextrades/{token}/candles`](#candles) | OHLCV candles of one pool |
+| `GET` | [`/v1/dextrades/candles`](#batch-candles) | Candles for up to 100 tokens at once (sparklines) |
+| `GET` | [`/v1/dextrades/{token}/trades`](#trades) | Recent trades, latest first |
+| `GET` | [`/v1/dextrades/{token}/traders`](#top-traders) | Top wallets by volume over a window |
+| `GET` | [`/v1/dextrades/{token}/pools`](#pools) | Pools of the token with TVL, 24h volume and APR |
+| `GET` | [`/v1/dextrades/{token}/stats`](#stats) | Volumes, trade counts and unique traders over a window |
+| `GET` | [`/v1/dextrades/{token}/mcap`](#price-and-market-cap) | Current price and market cap |
+| `GET` | [`/v1/dextrades/{token}/change`](#price-change) | Relative price change over a window |
+| `GET` | [`/v1/dextrades/activity`](#activity) | All tokens traded recently, with per-window metrics |
+
+---
+
+## Candles
+
+```http
+GET /v1/dextrades/{token}/candles
+```
+
+OHLCV candles of a token in one pool, ascending by time.
+
+**Query parameters:**
+
+- **resolution** *(integer, required)* — candle length in seconds, one of the [allowed resolutions](#resolutions).
+- **from**, **to** *(integer, required)* — window in Unix seconds, `0 ≤ from < to`. Both edges are aligned to `resolution` (`from` down, `to` up).
+- **pool** *(string)* — pool address. Omit it to use the [primary pool](#primary-pool).
+- **currency** *(`usd` | `ton`, default `usd`)* — currency of `open`/`high`/`low`/`close`. `ton` means the native coin.
+
+A window may contain at most **5000 candles**; a larger one returns `400`.
+
+**Response:**
+
+```json
+{
+  "pool": "EQA5NdnaYUsyg0E7MZuIRdvdCFfstdBr7CQoppfvhqqGkYnJ",
+  "candles": [
+    { "time": 1797422400, "open": 0.0582034, "high": 0.0585830, "low": 0.0582034, "close": 0.0585830, "volume": 0.4605, "trades": 1 },
+    { "time": 1797426000, "open": 0.0585830, "high": 0.0585830, "low": 0.0578339, "close": 0.0578339, "volume": 92.978, "trades": 1 }
+  ]
+}
+```
+
+- **time** — start of the candle.
+- **volume** — trading volume of the candle, **always in USD** regardless of `currency`; **trades** — number of trades.
+- The series is **continuous**: a period without trades is filled with a flat candle at the previous close (`volume: 0`, `trades: 0`). Candles before the pool's first trade are omitted.
+- Each candle **opens at the previous candle's close**, as on most trading charts; a gap between the last trade of one candle and the first trade of the next shows up as a wick.
+- The last candle may still be forming and changes until its period ends.
+- With `currency=ton`, prices are converted with one rate per candle, so the shape of a candle is the same in both currencies.
+
+```bash
+TO=$(date +%s); FROM=$((TO - 24*3600))
+curl "https://backend.swap.coffee/v1/dextrades/EQCl0S4xvoeGeFGijTzicSA8j6GiiugmJW5zxQbZTUntre-1/candles?resolution=3600&from=$FROM&to=$TO"
+```
+
+<Tip>
+To load history page by page (for example, while the user scrolls a chart to the left), request windows that end where the previous page started. Because gaps are filled, a page with noticeably fewer candles than requested means the pool has no earlier trades.
+</Tip>
+
+---
+
+## Batch Candles
+
+```http
+GET /v1/dextrades/candles
+```
+
+Candles for many tokens in one request — meant for sparklines in token lists. Each token uses its [primary pool](#primary-pool).
+
+**Query parameters:**
+
+- **tokens** *(array, required)* — 1 to 100 token addresses. Repeat the parameter: `tokens=…&tokens=…`.
+- **resolution**, **from**, **to** — as in [Candles](#candles); at most **200 candles per token**.
+- **currency** *(`usd` | `ton`, default `usd`)*.
+
+**Response:** an array with one entry per distinct requested token, in request order. A token without pools comes back with empty `candles` and no `pool`.
+
+```json
+[
+  { "token": "EQCl0S4xvoeGeFGijTzicSA8j6GiiugmJW5zxQbZTUntre-1", "pool": "EQA5Nd…", "candles": [ /* … */ ] },
+  { "token": "native", "pool": "EQCGSc…", "candles": [ /* … */ ] }
+]
+```
+
+`token` is returned exactly as it was sent. When too many batch requests run at the same time, the endpoint answers `429 Too Many Requests` — retry a bit later.
+
+```bash
+TO=$(date +%s); FROM=$((TO - 7*86400))
+curl "https://backend.swap.coffee/v1/dextrades/candles?tokens=native&tokens=EQCl0S4xvoeGeFGijTzicSA8j6GiiugmJW5zxQbZTUntre-1&resolution=21600&from=$FROM&to=$TO"
+```
+
+---
+
+## Trades
+
+```http
+GET /v1/dextrades/{token}/trades
+```
+
+Recent DEX trades of a token across all pools, latest first.
+
+**Query parameters:**
+
+- **limit** *(integer, required, 1–1000)* — page size.
+- **offset** *(integer, required, 0–100000)* — number of trades to skip.
+
+Paginate with `offset`: the first page is `offset=0`, the next one is `offset=limit`, and so on. Pagination depth is capped at 100 000 trades.
+
+**Response:**
+
+```json
+[
+  {
+    "time": 1797428384,
+    "wallet": "UQDGLp66113H6yt_baQPsrIMX1Fm6bOTGKp5Z2Hna19wYRgI",
+    "dex": "coffee",
+    "pool": "EQA5NdnaYUsyg0E7MZuIRdvdCFfstdBr7CQoppfvhqqGkYnJ",
+    "price_usd": 0.05783396149742491,
+    "volume_usd": 92.97848110146583,
+    "is_buy": true,
+    "tx": "1db45e5996f46af4f91ab369379c4a2ac48977b79853dd6c0ffcd24d8a52501a"
+  }
+]
+```
+
+- **wallet** — the wallet that made the swap.
+- **dex** / **pool** — where the swap was executed.
+- **price_usd** — price of the token in this trade; **volume_usd** — value of the trade.
+- **is_buy** — `true` if the wallet bought the token, `false` if it sold it.
+- **tx** — hash of the pool transaction that executed the swap: 64 lowercase hex characters. Open it as `https://tonviewer.com/transaction/{tx}`. Absent for old trades recorded before hashes were stored.
+
+```bash
+curl "https://backend.swap.coffee/v1/dextrades/native/trades?limit=50&offset=0"
+```
+
+For a live feed, use the [WebSocket](#websocket) instead of polling this endpoint.
+
+---
+
+## Top Traders
+
+```http
+GET /v1/dextrades/{token}/traders
+```
+
+Wallets ranked by the USD volume of their trades in the token over the last `window` seconds, with the buy/sell split. Counted over the token's 30 most active pools (by 24h volume), which for an ordinary token covers all of its trading.
+
+**Query parameters:**
+
+- **window** *(integer, 3600–2592000, default 86400)* — window length in seconds, from 1 hour to 30 days.
+- **limit** *(integer, 1–100, default 20)*.
+
+**Response:** traders, largest volume first.
+
+```json
+[
+  {
+    "wallet": "UQDGLp66113H6yt_baQPsrIMX1Fm6bOTGKp5Z2Hna19wYRgI",
+    "volume_usd": 138.95,
+    "volume_buy_usd": 138.95,
+    "volume_sell_usd": 0.0,
+    "trades": 3,
+    "trades_buy": 3,
+    "trades_sell": 0,
+    "last_trade_time": 1797428384
+  }
+]
+```
+
+```bash
+curl "https://backend.swap.coffee/v1/dextrades/native/traders?window=604800&limit=10"
+```
+
+---
+
+## Pools
+
+```http
+GET /v1/dextrades/{token}/pools
+```
+
+Pools of a token: trading activity over the last 24 hours combined with TVL and APR from the swap.coffee [Yield Aggregator](/technical-guides/aggregator-api/yield-internals).
+
+**Order:** pools with known TVL first (TVL descending), then pools without TVL data (by 24h volume). At most 100 pools.
+
+```json
+[
+  {
+    "pool": "EQA5NdnaYUsyg0E7MZuIRdvdCFfstdBr7CQoppfvhqqGkYnJ",
+    "dex": "coffee",
+    "volume_24h_usd": 128.64,
+    "trades_24h": 3,
+    "tvl_usd": 21114.46,
+    "tokens": [
+      { "address": "native", "symbol": "GRAM", "image_url": "https://…" },
+      { "address": "EQCl0S4xvoeGeFGijTzicSA8j6GiiugmJW5zxQbZTUntre-1", "symbol": "CES", "image_url": "https://swap.coffee/logo.webp" }
+    ],
+    "apr": 20.44,
+    "lp_apr": 0.44,
+    "boost_apr": 20.0
+  }
+]
+```
+
+- **tvl_usd**, **apr**, **lp_apr**, **boost_apr** — absent when the Yield Aggregator does not know the pool. APR values are in percent (`20.0` = 20%): `lp_apr` comes from swap fees, `boost_apr` from boosts, `apr` is the total.
+- **tokens** — the pair. Absent when the pair cannot be determined.
+
+```bash
+curl "https://backend.swap.coffee/v1/dextrades/EQCl0S4xvoeGeFGijTzicSA8j6GiiugmJW5zxQbZTUntre-1/pools"
+```
+
+---
+
+## Stats
+
+```http
+GET /v1/dextrades/{token}/stats
+```
+
+Trading stats of a token over an arbitrary window, across all pools.
+
+**Query parameters:** **from**, **to** *(integer, required)* — Unix seconds, `0 ≤ from < to`, window up to **90 days**.
+
+```json
+{
+  "volume_total": 139.41,
+  "volume_buy": 138.95,
+  "volume_sell": 0.46,
+  "trades_total": 4,
+  "trades_buy": 3,
+  "trades_sell": 1,
+  "unique_traders": 2,
+  "unique_buyers": 1,
+  "unique_sellers": 1
+}
+```
+
+Volumes are in USD; `unique_*` count distinct wallets.
+
+```bash
+TO=$(date +%s)
+curl "https://backend.swap.coffee/v1/dextrades/native/stats?from=$((TO - 3600))&to=$TO"
+```
+
+---
+
+## Price and Market Cap
+
+```http
+GET /v1/dextrades/{token}/mcap
+```
+
+```json
+{ "price_usd": 0.05829, "market_cap_usd": 582903.96 }
+```
+
+- **price_usd** — the latest traded price of the token (close of the latest one-minute candle over the last 24 hours, across all pools).
+- **market_cap_usd** — `price_usd × total supply`, i.e. the fully diluted value.
+- Either field is `null` when there is no data: no trades in the last 24 hours or unknown supply.
+
+---
+
+## Price Change
+
+```http
+GET /v1/dextrades/{token}/change
+```
+
+Relative price change over a window, computed from the pool's candles as `(last close − first open) / first open`.
+
+**Query parameters:** **resolution**, **from**, **to** *(required)* and **pool** *(optional)* — same as in [Candles](#candles). For example, the 24h change on hourly candles:
+
+```bash
+TO=$(date +%s)
+curl "https://backend.swap.coffee/v1/dextrades/native/change?resolution=3600&from=$((TO - 86400))&to=$TO"
+```
+
+```json
+{ "change": -0.0391 }
+```
+
+`change` is `null` when there are no candles in the window.
+
+---
+
+## Activity
+
+```http
+GET /v1/dextrades/activity
+```
+
+Every token that traded within the last `active_within` seconds, with metrics for several windows at once. Use it to keep a token list live with one request.
+
+**Query parameters:**
+
+- **active_within** *(integer, required, 60–7776000)* — activity window in seconds. Only tokens with trades in it are returned.
+- **windows** *(array, required, 1–8 entries)* — metric windows in seconds, each ending now (60 seconds to 90 days). Repeat the parameter: `windows=3600&windows=86400`. Windows are rounded up to a whole minute, deduplicated and sorted.
+
+```json
+[
+  {
+    "token": "native",
+    "price_usd": 0.6994,
+    "tvl_usd": 158570399.19,
+    "pools_count": 90353,
+    "windows": [
+      {
+        "window": 86400,
+        "change": -0.0271,
+        "volume_usd_total": 3184258.03,
+        "volume_usd_buy": 1218728.10,
+        "volume_usd_sell": 1965529.93,
+        "trades_total": 32867,
+        "trades_buy": 16417,
+        "trades_sell": 16450,
+        "uniq_traders": 11940,
+        "uniq_buyers": 6945,
+        "uniq_sellers": 6993
+      }
+    ]
+  }
+]
+```
+
+- Tokens are ordered by volume over `active_within`, descending.
+- A token is **absent if and only if** it had no trades within `active_within`, so you can rely on absence to zero out its live stats.
+- Every requested window is present for every token, even without trades in it: counters are `0` and `change` is `null`. `trades_total == 0` is the reliable "no trades in this window" marker.
+- **price_usd** — close of the latest candle; **tvl_usd** and **pools_count** — sum of TVL and number of Yield Aggregator pools that contain the token (`null` until that data is available).
+
+```bash
+curl "https://backend.swap.coffee/v1/dextrades/activity?active_within=120&windows=86400"
+```
+
+---
+
+## Caching
+
+| Endpoint | Fresh for |
+|:--|:--|
+| `candles`, batch `candles`, `change` | half of `resolution` |
+| `pools` | 15 seconds |
+| `stats`, `mcap`, `traders` | 60 seconds |
+| `activity` | 5 seconds |
+| `trades` | not cached by HTTP; data refreshes every few seconds |
+
+Align `to` to a step (for example, round it up to 5–30 seconds for minute candles) so that neighbouring requests share caches.
+
+---
+
+## WebSocket
+
+The WebSocket gives a live trades feed and live stats for one token without polling.
+
+```
+wss://backend.swap.coffee/ws/dextrades
+```
+
+- **One connection — one token.** Subscribe with `sub`; to switch tokens, send `unsub` and then `sub` again (or open another connection).
+- At most **5 connections per IP**. Over the limit, the server replies `{"ok": false, "error": "connection limit exceeded"}` and closes the connection.
+- No authentication is needed.
+
+### Requests and Responses
+
+Every request is a JSON object with an `op` and an optional `reqId` of your choice:
+
+```json
+{ "op": "sub", "reqId": "1", "token": "native", "resolution": 60 }
+```
+
+Every request gets a response with the same `reqId`:
+
+```json
+{ "reqId": "1", "ok": true, "data": null, "error": null }
+```
+
+On failure `ok` is `false` and `error` explains why. Requests are processed concurrently, so responses may arrive in a different order — match them by `reqId`.
+
+| `op` | Fields | `data` in the response |
+|:--|:--|:--|
+| `sub` | `token` *(required)*, `resolution` *(required)*, `pool` *(optional)* | `null` |
+| `unsub` | — | `null` |
+| `resolution` | `resolution` *(required)* — change the resolution of the subscription | `null` |
+| `candles` | `from`, `to` *(required)* | `{ "pl": pool, "c": [candles] }` |
+| `trades` | `limit` *(required, 1–1000)*, `offset` *(default 0)* | `[trades]` |
+| `stats` | `from`, `to` *(required)* | stats object |
+| `mcap` | — | `{ "p": price_usd, "mc": market_cap_usd }` |
+| `change` | `from`, `to` *(required)* | `{ "chg": change }` |
+
+- `resolution` must be one of the [allowed resolutions](#resolutions). It is used by `candles` and `change`.
+- `pool` in `sub` pins the pool for `candles` and `change`; without it the [primary pool](#primary-pool) is used.
+- Data operations (`candles`, `trades`, `stats`, `mcap`, `change`) work only after `sub` and use the subscribed token; otherwise the error is `not subscribed`.
+- WebSocket candles are always in USD.
+
+Errors you may get: `not subscribed`, `already subscribed; unsub first`, `<field> is required`, `resolution must be one of …`, `token address is not valid`, `unknown op: …`, `malformed request` (the message is not valid JSON), `internal error`.
+
+### Short Keys
+
+To keep frequent messages small, data uses short keys:
+
+| Key | Meaning |
+|:--|:--|
+| `t` | Time, Unix seconds (candle start or trade time) |
+| `o`, `h`, `l`, `c` | Candle open, high, low, close |
+| `v` | Volume in USD |
+| `n` | Number of trades in a candle |
+| `p` | Price in USD |
+| `b` | `true` — buy of the subscribed token, `false` — sell |
+| `w` | Wallet |
+| `dx` | DEX |
+| `pl` | Pool |
+| `tx` | Transaction hash (64 hex characters), may be `null` |
+| `mc` | Market cap in USD |
+| `chg` | Price change as a fraction |
+| `vt`, `vb`, `vs` | Volume total / buy / sell, USD |
+| `tt`, `tb`, `ts` | Trades total / buy / sell |
+| `ut`, `ub`, `us` | Unique traders / buyers / sellers |
+
+### Pushes
+
+After a successful `sub`, the server sends messages without `reqId`. Tell them apart by the `event` field.
+
+**`trade`** — a new swap with the subscribed token:
+
+```json
+{
+  "event": "trade",
+  "t": 1797432770,
+  "p": 0.69939,
+  "v": 0.5519,
+  "b": true,
+  "w": "UQD0RhWafupQG8aRv6c5iUDbA6nvWCIoB91d3oqgPM1VFRub",
+  "dx": "dedust_v2",
+  "pl": "EQDpVwTQr53cwgaT_VCFsmrleg5fBvStTjMrvyvprF_ROC9Z",
+  "tx": "10ffc35f2ead2013764ded27a5ce21f7e215911da8d9c0e694fe37a38b6929c9"
+}
+```
+
+It has the same meaning as an item of [`/trades`](#trades).
+
+**`stats`** — a snapshot of price, market cap and activity over four fixed windows: 15 minutes, 1 hour, 6 hours and 24 hours (`w` = 900, 3600, 21600, 86400):
+
+```json
+{
+  "event": "stats",
+  "p": 0.69850,
+  "mc": 3581331488.86,
+  "ws": [
+    { "w": 900, "chg": 0.0052, "vt": 29776.97, "vb": 13837.90, "vs": 15939.06, "tt": 468, "tb": 224, "ts": 244, "ut": 259, "ub": 149, "us": 157 }
+  ]
+}
+```
+
+The first `stats` snapshot arrives right after `sub`. After that, snapshots follow trading activity, at most once every 1.5 seconds per token. `chg` in the snapshot is always computed on the primary pool, even if `sub` pinned another pool.
+
+### Example
+
+```javascript
+const ws = new WebSocket('wss://backend.swap.coffee/ws/dextrades');
+
+ws.onopen = () => {
+  ws.send(JSON.stringify({ op: 'sub', reqId: 'sub', token: 'native', resolution: 60 }));
+};
+
+ws.onmessage = ({ data }) => {
+  const msg = JSON.parse(data);
+
+  if (msg.reqId === 'sub') {
+    if (!msg.ok) console.error('subscribe failed:', msg.error);
+    return;
+  }
+  if (msg.event === 'trade') {
+    console.log(`${msg.b ? 'BUY ' : 'SELL'} $${msg.v.toFixed(2)} at $${msg.p} on ${msg.dx}`);
+  } else if (msg.event === 'stats') {
+    const day = msg.ws.find((w) => w.w === 86400);
+    console.log(`price $${msg.p}, 24h change ${(day.chg * 100).toFixed(2)}%`);
+  }
+};
+
+ws.onclose = () => {
+  // Reconnect with a growing delay and subscribe again.
+};
+```
+
+<Tip>
+Load the initial state over REST (`/candles`, `/trades`), then apply WebSocket pushes on top. If the connection drops, reconnect with a backoff and fall back to polling REST while it is down — this is what the swap.coffee token page does.
+</Tip>

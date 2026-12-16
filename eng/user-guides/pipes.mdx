@@ -1,0 +1,189 @@
+---
+title: 'Pipes'
+icon: 'route'
+---
+
+**Pipes** is a **swap.coffee** service for permanent cross-chain routes. You set up a route once, for example **USDT on TRON → GRAM** or **USDC on Base → USDT on TON**, and get a permanent deposit address. Everything sent to that address goes through bridges and swaps and arrives at your wallet in another network: automatically, every time.
+
+🔗 Open [swap.coffee/pipes](https://swap.coffee/pipes) or pick **Pipes** in the site menu.
+
+## ❓ What Is a Pipe?
+
+A pipe is a permanent route between two assets in different networks. It is not a one-off swap:
+
+- 📬 **Permanent address.** Every pipe has its own deposit address in the source network. It never changes, so you can save it anywhere: in your wallet, on an exchange, in a payroll service.
+- 🔁 **Runs on its own.** Each deposit goes through the route and arrives in the destination wallet. Nothing to sign, no manual steps.
+- 🧩 **Composite route.** One pipe can chain several steps (hops): a swap in the source network, a bridge, a swap in the destination network. For each hop swap.coffee takes the best quote among the providers you allow.
+- ↔️ **Two-way, if you need it.** A two-way pipe also gets an address at the far end: whatever is sent there travels back along the route.
+
+## 🌐 Supported Networks
+
+| Network | Assets |
+|---------|--------|
+| TON | GRAM, USDT |
+| Ethereum | ETH, USDT, USDC |
+| BNB Chain | BNB, USDT, USDC |
+| Base | ETH, USDC |
+| Arbitrum | ETH, USDC, USDT0 |
+| TRON | TRX, USDT |
+| Solana | SOL, USDT, USDC |
+
+> 💡 The list of networks and assets can change. The current list is always in the asset picker of the **New pipe** form.
+
+Routes go through bridges, DEXes and aggregators, among them Across, deBridge, Relay, Symbiosis, Stargate, Mayan, Bridgers, STON.fi Omniston, USDT0, Circle CCTP, THORChain, NEAR Intents, LI.FI, Rubic, Jupiter, KyberSwap, ParaSwap, OpenOcean, 1inch, SunSwap and swap.coffee itself. The full list is on the Pipes page under **Routes through**.
+
+## 🛠️ How to Create a Pipe
+
+### 1. Choose the Assets
+
+1. Open the **New pipe** tab.
+2. Click **Choose deposit asset** and pick the asset the pipe accepts, for example USDT on TRON. Use the network filter or search by name or address.
+3. Click **Choose receive asset** and pick the asset the recipient gets, for example GRAM on TON.
+
+> 💡 **Tip**: use **Quick start templates** to fill in a popular route in one click: USDT (TRON) → GRAM, USDC (Base) → USDT (TON), SOL (Solana) → GRAM, or a two-way GRAM ↔ USDC (Base) pipe.
+
+### 2. Check the Route
+
+swap.coffee builds the route right away and shows it step by step:
+
+- 🧭 **Best route automatically**. swap.coffee adds intermediate points when that delivers more. Points it added are marked **auto**. The points you add yourself always stay.
+- ➕ **Add stop**. You can add up to 3 intermediate points yourself and drag them to change the order.
+- 🏷️ **Providers of each hop**. Every hop shows the quotes of the available providers and marks the best one. Switch off the providers you don't trust: every deposit takes the best quote among the ones left on.
+
+### 3. Look at the Costs
+
+The **What a deposit costs** block shows what a deposit loses on the way, before you create the pipe:
+
+- **Fixed, per deposit**: network gas of the hops, fixed provider fees and, if enabled, gas for the recipient;
+- **Share of the amount**: the swap.coffee fee plus the provider fees;
+- **Total loss by deposit size**: pick a deposit size to see its route and quotes. Small deposits lose more in relative terms, sizes that are too small are marked **too small**.
+
+> ⚠️ **Important**: this is an estimate from recent provider quotes. The exact amount is fixed when a deposit goes through the pipe.
+
+You also see the **minimal deposit** and the estimated **delivery time**.
+
+### 4. Route Settings
+
+Open **Route settings** if you want to change the defaults:
+
+- **Max loss per hop, %**: 1%, 3% (default) or 5%. A deposit whose hop would lose more than the limit does not pass that leg.
+- **Gas for the recipient**: when the pipe delivers a token, the recipient also needs the network's native coin to move it. swap.coffee can send a little native coin along with the delivery, paid from the deposit:
+  - **Auto**: only if the recipient's wallet has no gas (default);
+  - **Fixed**: always, a fixed amount in USD;
+  - **Off**: don't send.
+
+### 5. Addresses
+
+1. **Recipient address**: the wallet address in the destination network. If the destination is TON, the connected TON wallet is filled in; click **Edit** to change it.
+2. **Memo**: click **+ Memo** if you are sending to an exchange that needs a memo or comment.
+3. **Deposit address owner** (only when the source is Ethereum, BNB Chain, Base, Arbitrum or TRON): the deposit address in that network is a smart contract owned by the address you enter here. We fill it in from your recipient or return address when it is in the same network.
+
+> ⚠️ **Important**: the deposit address owner must be your own wallet, not an exchange address. Only the owner can withdraw from the deposit contract.
+
+### 6. Two-Way Pipe (Optional)
+
+Turn on **Two-way pipe** to get a second address, in the destination network. Whatever is sent there travels back along the route and arrives at your **return address** in the source network. Each direction has its own quotes, fees and history.
+
+### 7. Create the Pipe
+
+1. Enter the pipe name or keep the suggested one.
+2. Connect your TON wallet: Pipes are tied to it even if the route does not touch TON. The button says **Connect TON Wallet to Create Pipe**.
+3. Click **Create permanent pipe** (or **Create two-way pipe**).
+
+The pipe appears in **My pipes**. While the deposit address is being prepared, the pipe has the **Preparing** status.
+
+## 📬 Sending Funds
+
+Open the pipe card. It shows the deposit address with the line **Send USDT in TRON to** (with your asset and network). Copy it or open the **QR code**.
+
+- Send **only** the asset in the network shown on the card: the pipe routes exactly this asset.
+- Deposits below the minimum wait until the total reaches it.
+- Network gas of every hop is taken from the deposit: you don't need native coins on the route's stations.
+
+## 📊 Tracking Deposits
+
+### Pipe Statuses
+
+| Status | Meaning |
+|--------|---------|
+| **Preparing** | The deposit address is being prepared |
+| **Active** | The pipe accepts and routes deposits |
+| **Routing…** | A deposit is going through the route right now |
+| **Paused** | New deposits are not routed until you resume the pipe |
+| **Needs attention** | The route keeps failing or returning funds, see below |
+| **Archived** | Automatic routing is turned off |
+
+While a deposit is moving, the card shows **Live transfer** with the current hop and its stage: **getting a quote**, **sending**, **confirming**, **in the bridge**, **done**.
+
+### History
+
+Click **History** to see every deposit: date, sent and received amounts, fees (swap.coffee fee and gas), the route and links to the transactions in the network explorers. A deposit status is one of **In progress**, **Delivered**, **Refunded** or **Failed**.
+
+### Managing a Pipe
+
+- ⏸️ **Pause** stops routing new deposits; **Resume** turns it back on.
+- 🗄️ **Archive** turns the pipe off for good. You can archive a pipe when no deposit is in progress. Funds sent to an archived pipe are not processed; you can withdraw them as the owner of the deposit address.
+- One TON wallet can have up to 20 pipes that are not archived.
+
+## 🆘 If a Hop Gets Stuck
+
+Bridges and swaps sometimes fail. Here is what happens:
+
+1. **Retries.** swap.coffee retries a failed hop several times and waits for the bridge's result for up to a couple of hours.
+2. **Refund by the provider.** If a provider returns the funds, they come back to the pipe's station. If the route returns funds 3 times in a row, the pipe gets the **Needs attention** status.
+3. **Hop failed for good.** The pipe gets the **Needs attention** status, and the card shows the reason. When there is a direct way back, swap.coffee returns the funds to the source on its own: to your TON wallet, or to the owner of the deposit address on EVM and TRON. Such operations are marked **automatic** in the card.
+4. **Late refund.** If a provider returns the funds after the hop was already marked failed, swap.coffee sends the hop again with another provider.
+
+### Recovering Funds Yourself
+
+If the pipe is **Paused** or **Needs attention**, the card has a **Recover funds** button:
+
+1. Choose the **Station**: the network where the funds are waiting.
+2. Choose what to do:
+   - **Return to source**: the funds go back to your address in the source network (available when there is a direct way back);
+   - **Withdraw**: the funds are sent to an address you enter in the station's network.
+3. Click **Recover**.
+
+There is no swap.coffee fee for recovery; the network gas of the transaction is taken from the recovered amount. When the problem is solved, click **Resume** to turn the pipe back on.
+
+## 🌉 One-Time Bridge
+
+Need to move funds between networks just once? Use the **Bridge** tab next to Swap, Limit, DCA and Multi on the [trade page](https://swap.coffee/bridge). It runs on the same Pipes engine — the same providers, route search and recovery — but creates a **one-time bridge order** instead of a permanent pipe.
+
+1. Choose the source and destination networks and tokens and enter the amount. The best route is picked automatically (**Use best route automatically**); you can also choose a provider yourself.
+2. Enter the **receiver address** in the destination network (and a **memo / tag** for an exchange deposit, if needed). Check **Minimum received**, **Service fee**, **Network gas**, **Minimum deposit** and **Estimated time**.
+3. Connect your TON wallet and create the order. swap.coffee prepares a one-time deposit address (**Preparing**, usually a few seconds).
+4. Send the shown amount to the deposit address — with the button that opens your TON, EVM or TronLink wallet, or manually / by QR code. Then press **I've sent the funds** — the deposit is picked up faster.
+5. Follow **Transfer progress** on the order card: **Awaiting deposit** → **In progress** → **Completed**.
+
+How bridge orders differ from pipes:
+
+- ⏳ **Expire in 24 hours.** An order waits for the deposit for 24 hours and is then closed (**Expired**). If funds arrived late, press **Resume** or **Recover funds**.
+- 🗂️ **Do not clutter My Pipes.** Bridge orders are not shown in **My pipes** and do not count towards the 20-pipe limit (a wallet can have up to 50 active bridge orders). After delivery an order is archived automatically.
+- 💾 **Can become a pipe.** Use this route often? Press **Save as permanent Pipe** — the order turns into a permanent pipe with the same deposit address in **My pipes**.
+- 🆘 **Same recovery.** If an order **Needs attention** or expired with funds on it, **Recover funds** lets you **Return to source** or **Withdraw to address**, exactly like with pipes.
+- 💸 **Fee.** The swap.coffee service fee for bridge orders is shown before you create the order (currently **1%**, as for pipes).
+
+## 🔐 How Funds Are Kept
+
+- **Deposit addresses on TON, EVM networks and TRON** are smart contracts owned by you: your TON wallet, or the address you set for the network. The owner can withdraw everything and revoke swap.coffee at any time.
+- **The swap.coffee operator** only pushes funds along the route you chose.
+- **Intermediate stations on EVM networks and TRON** are held by swap.coffee, and funds stay there only while a route runs.
+- **Solana is custodial**: on Solana the pipe address is a key held by swap.coffee, and funds there are held by swap.coffee until they move on. The form warns you when a route passes Solana.
+- **Bridges and DEXes are third-party protocols.** While a hop is in a bridge, the funds depend on that provider. You can switch off the providers you don't trust when you create the pipe.
+
+## 💸 Fees
+
+- **swap.coffee fee**: **1%** of each deposit, on top of costs.
+- **Network gas** of every hop is paid from the deposit.
+- **Provider fees** (bridges, DEXes) are included in the quote of each hop.
+- **Gas for the recipient**, if enabled.
+
+All fees are shown before you create the pipe, and the actual fees of every deposit are in its history.
+
+## 💡 Benefits of Pipes
+
+- **Set up once**: one permanent address instead of a new bridge transaction every time;
+- **Best route**: quotes from more than 20 bridges, DEXes and aggregators for every hop;
+- **Transparency**: costs of every leg before you create the pipe, and the full history of every deposit;
+- **Control**: pause, recover funds and choose providers yourself.
